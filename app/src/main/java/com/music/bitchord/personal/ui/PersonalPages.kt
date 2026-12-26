@@ -3,8 +3,11 @@ package com.music.bitchord.personal.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.music.bitchord.R
 import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.ui.navigation.AppRoute
 
 /** The pages of the personal build. One route opens them all, so a new one is an entry here and a branch below. */
 enum class PersonalPage(@StringRes val title: Int) {
@@ -35,6 +38,9 @@ class LibraryPlaylists(
     val menu: (ShelfItem) -> Unit,
 )
 
+/** What the page is called. Its list shows it as a heading, for the bar over it shows none. */
+internal val LocalPageTitle = staticCompositionLocalOf<String?> { null }
+
 @Composable
 fun PersonalPageHost(
     page: PersonalPage,
@@ -43,7 +49,7 @@ fun PersonalPageHost(
     playlists: LibraryPlaylists,
     onBack: () -> Unit,
     contentPadding: PaddingValues,
-) {
+) = CompositionLocalProvider(LocalPageTitle provides personalPageTitle(AppRoute.Personal(page, arg))) {
     when (page) {
         PersonalPage.SONGS -> SongsPage(actions, contentPadding)
         PersonalPage.LISTS -> ListsPage(actions, contentPadding)

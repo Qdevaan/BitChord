@@ -55,6 +55,7 @@ import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.ListeningWeek
 import com.music.bitchord.personal.Personal
 import com.music.bitchord.personal.PersonalStores
+import com.music.bitchord.personal.ui.length
 import com.music.bitchord.ui.components.NoArtwork
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -316,14 +317,7 @@ private fun WeekCard(week: ListeningWeek?, onOpenReplay: () -> Unit) {
 }
 
 @Composable
-private fun listeningTime(ms: Long): String {
-    val minutes = (ms / 60_000).toInt()
-    return if (minutes >= 60) {
-        stringResource(R.string.personal_hours_minutes, minutes / 60, minutes % 60)
-    } else {
-        stringResource(R.string.personal_minutes, minutes)
-    }
-}
+private fun listeningTime(ms: Long): String = length((ms / 60_000).toInt())
 
 @Composable
 private fun Tile(tile: YouTile, modifier: Modifier = Modifier) {

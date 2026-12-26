@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.components.NoArtwork
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -49,6 +51,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -346,15 +350,20 @@ internal fun ArtRow(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        AsyncImage(
-            model = art,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
+        Box(
+            Modifier
                 .size(54.dp)
                 .clip(if (round) CircleShape else ART)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
-        )
+        ) {
+            NoArtwork()
+            AsyncImage(
+                model = art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -389,16 +398,32 @@ internal fun ArtRow(
     }
 }
 
-/** A page's scrolling column, under the app's bars. */
+/** A page's scrolling column, under the app's bars, with the page's name at its head. */
 @Composable
-internal fun PersonalList(contentPadding: PaddingValues, content: LazyListScope.() -> Unit) = LazyColumn(
-    modifier = Modifier.fillMaxSize().imePadding(),
-    contentPadding = PaddingValues(
-        start = 16.dp,
-        end = 16.dp,
-        top = contentPadding.calculateTopPadding() + 8.dp,
-        bottom = contentPadding.calculateBottomPadding() + 16.dp,
-    ),
-    verticalArrangement = Arrangement.spacedBy(18.dp),
-    content = content,
-)
+internal fun PersonalList(contentPadding: PaddingValues, content: LazyListScope.() -> Unit) {
+    val title = LocalPageTitle.current
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 16.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        if (title != null) {
+            item(key = "page title") {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+        }
+        content()
+    }
+}

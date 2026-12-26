@@ -480,12 +480,15 @@ object LocalMediaRepository {
         val fileName = path?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
             ?: displayName
         val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (extension !in localMusicExtensions) return false
+        // Recorders write WAV as well, so one is only taken for music where music is kept.
+        val wave = extension == "wav"
+        if (!wave && extension !in localMusicExtensions) return false
 
         val normalizedPath = path
             ?.replace('\\', '/')
             ?.lowercase(Locale.ROOT)
-            ?: return true
+            ?: return !wave
+        if (wave && "/music/" !in normalizedPath) return false
         return nonMusicPathSegments.none(normalizedPath::contains)
     }
 

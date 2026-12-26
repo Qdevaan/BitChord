@@ -48,6 +48,16 @@ class LocalMediaFilterTest {
     }
 
     @Test
+    fun keepsWaveOnlyWhereMusicIsKept() {
+        fun eligible(path: String?) = LocalMediaRepository.isEligibleLocalMusic(180_000, "Song.wav", path)
+
+        assertTrue(eligible("/storage/emulated/0/Music/Album/Song.wav"))
+        assertFalse(eligible("/storage/emulated/0/Download/Song.wav"))
+        assertFalse(eligible("/storage/emulated/0/Music/Recordings/Song.wav"))
+        assertFalse(eligible(null))
+    }
+
+    @Test
     fun keepsAudioOnlyMp4AndDsd() {
         for (name in listOf("Song.mp4", "Song.dsf", "Song.dff")) {
             assertTrue(

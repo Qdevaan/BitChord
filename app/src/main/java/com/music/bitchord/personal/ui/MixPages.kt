@@ -168,10 +168,10 @@ internal fun MixPage(actions: PersonalActions, contentPadding: PaddingValues) {
 }
 
 @Composable
-internal fun length(minutes: Int): String = if (minutes >= 60) {
-    stringResource(R.string.personal_hours_minutes, minutes / 60, minutes % 60)
-} else {
-    stringResource(R.string.personal_minutes, minutes)
+internal fun length(minutes: Int): String = when {
+    minutes < 60 -> stringResource(R.string.personal_minutes, minutes)
+    minutes % 60 == 0 -> stringResource(R.string.personal_hours, minutes / 60)
+    else -> stringResource(R.string.personal_hours_minutes, minutes / 60, minutes % 60)
 }
 
 /** What may be played and suggested: genres, explicit songs, and everything told to stay away. */

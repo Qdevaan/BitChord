@@ -20,6 +20,7 @@
     <string name="personal_signed_out" translatable="false">Sign in to see your playlists and mixes</string>
     <string name="personal_this_week" translatable="false">Last 7 days</string>
     <string name="personal_hours_minutes" translatable="false">%1$d h %2$d min</string>
+    <string name="personal_hours" translatable="false">%1$d h</string>
     <string name="personal_minutes" translatable="false">%1$d min</string>
     <string name="personal_day_listening" translatable="false">%1$s: %2$s</string>
     <plurals name="personal_streak" translatable="false">
