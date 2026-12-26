@@ -1,7 +1,5 @@
 package com.music.bitchord.ui.screens
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
@@ -10,10 +8,8 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.sharedui.resources.Res
@@ -22,17 +18,12 @@ import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.download.SavedCollection
-import com.music.bitchord.ui.components.PAGE_GUTTER
-import com.music.bitchord.ui.components.ReplayCardRowSkeleton
-import com.music.bitchord.ui.replay.ReplayCardRow
-import com.music.bitchord.ui.replay.ReplayHeroCard
-import com.music.bitchord.ui.replay.ReplayStoryPage
 
-// The phone's halves of the shared Library page: its list of folders, what
-// sits on its "On device" shelf, and the way in to Replay at its head.
+// The phone's halves of the shared Library page: its list of folders, and what
+// sits on its "On device" shelf.
 
 /**
- * The phone's folders, drawn as a list under the Replay cards: Downloads and
+ * The phone's folders, drawn as a list: Downloads and
  * Local Music, the song cache when Settings has it shown, and the two remote
  * libraries it can reach.
  */
@@ -137,30 +128,3 @@ const val SPOTIFY_BROWSE_ID = "app:spotify"
 
 /** The Cached songs folder's page id — one of the `local:` device folders. */
 const val CACHE_FOLDER_BROWSE_ID = "local:cache"
-
-/**
- * The phone's way in to Replay: its row of headline cards, placeholders for
- * them while the history is read, and nothing at all while there is not yet
- * enough listening to deal them — Settings still opens Replay either way.
- */
-@Composable
-fun LibraryReplayEntry(
-    cards: List<ReplayHeroCard>,
-    loading: Boolean,
-    holder: String,
-    memberSince: String?,
-    onOpenReplay: (ReplayStoryPage) -> Unit,
-) {
-    if (loading) {
-        ReplayCardRowSkeleton()
-    } else if (cards.isNotEmpty()) {
-        ReplayCardRow(
-            cards = cards,
-            holder = holder,
-            memberSince = memberSince,
-            onCardClick = onOpenReplay,
-            modifier = Modifier.padding(vertical = 6.dp),
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        )
-    }
-}

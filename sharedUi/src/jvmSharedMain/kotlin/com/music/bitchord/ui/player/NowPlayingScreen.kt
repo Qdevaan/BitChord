@@ -4546,7 +4546,7 @@ fun NowPlayingScreen(
                                 if (signedIn || song.usesDeviceLikes(signedIn)) {
                                     val liked = likeStatus == LikeStatus.LIKE
                                     CircleGlyph(
-                                        icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+                                        icon = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
                                         contentDescription = stringResource(
                                             if (liked) Res.string.remove_from_liked else Res.string.like,
                                         ),

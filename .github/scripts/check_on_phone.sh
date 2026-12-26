@@ -155,10 +155,15 @@ measure_playing() {
   sleep 8
   adb shell pm grant "$PKG" android.permission.READ_MEDIA_AUDIO || true
   adb shell am start -a android.intent.action.VIEW -d "$SONG" -t audio/x-wav -n "$ACTIVITY" > /dev/null
-  sleep 10
-  if ! run_on_phone 'dumpsys media_session' | grep -qE 'state=(PLAYING\(3\)|3),'; then
+  # Read whole before searching: a grep that stops early would make the reading fail
+  for _ in 1 2 3 4 5 6; do
+    sleep 5
+    run_on_phone 'dumpsys media_session' > "$work/sessions"
+    grep -qE 'state=(PLAYING\(3\)|3),' "$work/sessions" && break
+  done
+  if ! grep -qE 'state=(PLAYING\(3\)|3),' "$work/sessions"; then
     adb exec-out screencap -p > "$OUT/not-playing.png"
-    run_on_phone 'dumpsys media_session' > "$OUT/not-playing.txt"
+    cp "$work/sessions" "$OUT/not-playing.txt"
     echo '-'
     return
   fi
@@ -207,6 +212,12 @@ take_screenshots() {
     if tap_text "$screen"; then
       sleep 6
       shot "${screen// /-}"
+    fi
+    if [ "$screen" = You ] && tap_text 'Show every page'; then
+      sleep 2
+      shot You-every-page
+      tap_text 'Show fewer' || true
+      sleep 2
     fi
   done
   adb shell input swipe 540 1900 540 700 300

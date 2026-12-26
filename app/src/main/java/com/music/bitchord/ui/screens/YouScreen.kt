@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -30,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,20 +47,30 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.data.stats.ListeningWeek
+import com.music.bitchord.personal.Personal
+import com.music.bitchord.personal.PersonalStores
+import com.music.bitchord.ui.components.NoArtwork
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.ui.replay.ReplayHeroCard
+import com.music.bitchord.ui.replay.ReplayStoryPage
 import com.music.bitchord.ui.theme.coverAccent
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** One of the You page's tiles: a page of the app that is about the listener rather than the music. */
-data class YouTile(val icon: ImageVector, val title: String, val onClick: () -> Unit)
+/**
+ * One of the You page's tiles: a page of the app that is about the listener
+ * rather than the music. [key] names it for good, whatever it is called on
+ * screen: it is what is remembered of a tile kept at the front.
+ */
+data class YouTile(val key: String, val icon: ImageVector, val title: String, val onClick: () -> Unit)
 
 data class YouGroup(val title: String, val tiles: List<YouTile>)
 
@@ -70,8 +83,8 @@ fun YouScreen(
     account: Account?,
     signedIn: Boolean,
     onAccount: () -> Unit,
-    replay: @Composable () -> Unit,
-    onOpenReplay: () -> Unit,
+    highlights: List<ReplayHeroCard>,
+    onOpenReplay: (ReplayStoryPage) -> Unit,
     tiles: List<YouGroup>,
     onSettings: () -> Unit,
     listState: LazyListState,
@@ -79,6 +92,9 @@ fun YouScreen(
 ) {
     var week by remember { mutableStateOf<ListeningWeek?>(null) }
     LaunchedEffect(Unit) { week = ListeningStats.week() }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val prefs by PersonalStores.prefs.state.collectAsStateWithLifecycle()
+    val front = prefs.youTiles
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -93,29 +109,37 @@ fun YouScreen(
             )
         }
         item(key = "account") { AccountRow(account, signedIn, onAccount) }
-        item(key = "week") { WeekCard(week, onOpenReplay) }
-        item(key = "replay") { replay() }
+        item(key = "week") { WeekCard(week) { onOpenReplay(ReplayStoryPage.INTRO) } }
+        if (highlights.size > 1) item(key = "highlights") { Highlights(highlights, onOpenReplay) }
         item(key = "tiles") {
             Column(
                 verticalArrangement = Arrangement.spacedBy(TILE_GAP),
                 modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
             ) {
-                tiles.forEach { group ->
-                    Text(
-                        group.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                    group.tiles.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                            pair.forEach { tile -> Tile(tile, Modifier.weight(1f)) }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
+                val all = tiles.flatMap { it.tiles }
+                front.mapNotNull { key -> all.firstOrNull { it.key == key } }.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+                        pair.forEach { tile -> Tile(tile, Modifier.weight(1f)) }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
                 Tile(
-                    YouTile(SfIcons.Settings, stringResource(R.string.settings), onSettings),
+                    YouTile("all", SfIcons.Apps, stringResource(if (showAll) R.string.personal_you_less else R.string.personal_you_more)) {
+                        showAll = !showAll
+                    },
+                    Modifier.fillMaxWidth(),
+                )
+                if (showAll) {
+                    Text(
+                        stringResource(R.string.personal_you_pin),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp),
+                    )
+                    tiles.forEach { group -> EveryPage(group, front) }
+                }
+                Tile(
+                    YouTile("settings", SfIcons.Settings, stringResource(R.string.settings), onSettings),
                     Modifier.fillMaxWidth(),
                 )
             }
@@ -326,6 +350,105 @@ private fun Tile(tile: YouTile, modifier: Modifier = Modifier) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** A group of pages as rows, each with a pin that puts it on the front of the tab. */
+@Composable
+private fun EveryPage(group: YouGroup, front: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            group.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 6.dp, top = 6.dp),
+        )
+        Column(Modifier.clip(CARD_SHAPE).background(MaterialTheme.colorScheme.surface)) {
+            group.tiles.forEach { tile ->
+                val kept = tile.key in front
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = tile.onClick)
+                        .padding(start = 18.dp, end = 6.dp),
+                ) {
+                    Icon(tile.icon, contentDescription = null, tint = coverAccent(), modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Text(
+                        tile.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        SfIcons.Pin,
+                        contentDescription = stringResource(if (kept) R.string.personal_you_unpin_page else R.string.personal_you_pin_page, tile.title),
+                        tint = if (kept) coverAccent() else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                Personal.editPrefs { it.copy(youTiles = if (kept) it.youTiles - tile.key else it.youTiles + tile.key) }
+                            }
+                            .padding(18.dp)
+                            .size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** What the listening adds up to: the song, the artist and the album, each leading to its page of Replay. */
+@Composable
+private fun Highlights(cards: List<ReplayHeroCard>, onOpen: (ReplayStoryPage) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+        horizontalArrangement = Arrangement.spacedBy(TILE_GAP),
+        modifier = Modifier.padding(vertical = 4.dp),
+    ) {
+        // Not the time listened: the week above says that already.
+        items(cards.filter { it.page != ReplayStoryPage.MINUTES }, key = { it.page }) { card ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .width(270.dp)
+                    .clip(TILE_SHAPE)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable { onOpen(card.page) }
+                    .padding(12.dp),
+            ) {
+                Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    NoArtwork()
+                    AsyncImage(
+                        model = card.artworkUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(card.label, style = MaterialTheme.typography.labelMedium, color = coverAccent(), maxLines = 1)
+                    Text(
+                        card.value,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    card.detail?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

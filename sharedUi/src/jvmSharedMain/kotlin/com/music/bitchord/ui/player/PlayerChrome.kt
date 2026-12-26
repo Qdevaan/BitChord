@@ -49,9 +49,10 @@ val VibrantChromeInk = Color(0xFF999999).copy(alpha = 1f - CHROME_ALPHA_DROP)
 
 /**
  * Dodge multiplies, and nothing times black is still black. Laid under the dodge
- * so a glyph on a pure black backdrop is lifted with it rather than vanishing.
+ * so a glyph on a black backdrop is lifted with it rather than vanishing: enough
+ * that a dark cover, or none, leaves the controls plain to see.
  */
-private const val VIBRANT_CHROME_FLOOR = 0.12f
+private const val VIBRANT_CHROME_FLOOR = 0.28f
 
 /**
  * Adds the content onto the backdrop, so the artwork's colour comes through the

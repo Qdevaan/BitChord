@@ -31,6 +31,8 @@ data class PersonalPrefs(
     val quizBest: Int = 0,
     /** The sleep and focus sounds, by name, 0 to 1 each. */
     val relax: Map<String, Float> = emptyMap(),
+    /** The pages at the front of the You tab, by the names they have there. */
+    val youTiles: List<String> = listOf("MIX", "LISTS", "SOUND", "DRIVE", "ALARM", "HISTORY"),
 ) {
     val tuning: SoundTuning
         get() = SoundTuning(curves.firstOrNull { it.name == curve }, mono, crossfeed, reverb)

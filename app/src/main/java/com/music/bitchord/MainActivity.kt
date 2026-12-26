@@ -220,7 +220,6 @@ import com.music.bitchord.ui.screens.DiscordDialogHost
 import com.music.bitchord.ui.screens.DiscordScreen
 import com.music.bitchord.ui.screens.EqualizerScreen
 import com.music.bitchord.ui.screens.HistoryScreen
-import com.music.bitchord.ui.screens.LibraryReplayEntry
 import com.music.bitchord.ui.screens.libraryDeviceItems
 import com.music.bitchord.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.bitchord.ui.screens.libraryLinks
@@ -4098,20 +4097,9 @@ private fun BitChordApp(
                                             webSession = WebSessionMode.SIGN_IN
                                         }
                                     },
-                                    replay = {
-                                        LibraryReplayEntry(
-                                            cards = replayCards,
-                                            loading = replay.loading,
-                                            holder = account?.name.orEmpty(),
-                                            memberSince = replay.memberSince,
-                                            onOpenReplay = { page ->
-                                                replayLandingPage = page
-                                                navigator.push(AppRoute.Replay)
-                                            },
-                                        )
-                                    },
-                                    onOpenReplay = {
-                                        replayLandingPage = ReplayStoryPage.INTRO
+                                    highlights = replayCards,
+                                    onOpenReplay = { page ->
+                                        replayLandingPage = page
                                         navigator.push(AppRoute.Replay)
                                     },
                                     tiles = youTiles { route ->
@@ -6931,7 +6919,7 @@ private fun barIndexOf(tab: Int): Int =
 private fun youTiles(open: (AppRoute) -> Unit): List<YouGroup> {
     @Composable
     fun page(icon: ImageVector, page: PersonalPage) =
-        YouTile(icon, stringResource(page.title)) { open(AppRoute.Personal(page)) }
+        YouTile(page.name, icon, stringResource(page.title)) { open(AppRoute.Personal(page)) }
     return listOf(
         YouGroup(
             stringResource(R.string.personal_group_music),
@@ -6948,21 +6936,21 @@ private fun youTiles(open: (AppRoute) -> Unit): List<YouGroup> {
             stringResource(R.string.personal_group_listening),
             listOf(
                 page(SfIcons.StarFill, PersonalPage.GOALS),
-                YouTile(SfIcons.History, stringResource(R.string.history)) { open(AppRoute.History) },
+                YouTile("HISTORY", SfIcons.History, stringResource(R.string.history)) { open(AppRoute.History) },
                 page(SfIcons.Tune, PersonalPage.SOUND),
                 page(SfIcons.Performance, PersonalPage.DRIVE),
                 page(SfIcons.Clock, PersonalPage.ALARM),
                 page(SfIcons.Waves, PersonalPage.RELAX),
                 page(SfIcons.PlayCircle, PersonalPage.QUIZ),
-                YouTile(SfIcons.Groups, stringResource(R.string.listen_together)) { open(AppRoute.ListenTogether) },
+                YouTile("TOGETHER", SfIcons.Groups, stringResource(R.string.listen_together)) { open(AppRoute.ListenTogether) },
             ),
         ),
         YouGroup(
             stringResource(R.string.personal_group_app),
             listOf(
-                YouTile(SfIcons.Dns, stringResource(R.string.sources)) { open(AppRoute.Sources) },
-                YouTile(SfIcons.CloudUpload, stringResource(R.string.drive_backup_title)) { open(AppRoute.DriveBackup) },
-                YouTile(SfIcons.Phone, stringResource(R.string.connect_to_pc)) { open(AppRoute.Connect) },
+                YouTile("SOURCES", SfIcons.Dns, stringResource(R.string.sources)) { open(AppRoute.Sources) },
+                YouTile("BACKUP", SfIcons.CloudUpload, stringResource(R.string.drive_backup_title)) { open(AppRoute.DriveBackup) },
+                YouTile("CONNECT", SfIcons.Phone, stringResource(R.string.connect_to_pc)) { open(AppRoute.Connect) },
             ),
         ),
     )

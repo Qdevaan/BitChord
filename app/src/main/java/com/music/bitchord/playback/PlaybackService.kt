@@ -2754,7 +2754,7 @@ class PlaybackService : MediaLibraryService() {
         val favorite = if (!canLike(player?.currentMediaItem)) null else CommandButton.Builder(
             if (liked) CommandButton.ICON_STAR_FILLED else CommandButton.ICON_STAR_UNFILLED,
         )
-            .setCustomIconResId(if (liked) R.drawable.ic_notification_star_filled else R.drawable.ic_notification_star)
+            .setCustomIconResId(if (liked) R.drawable.ic_notification_heart_filled else R.drawable.ic_notification_heart)
             .setSessionCommand(favoriteCommand)
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .setDisplayName(getString(if (liked) R.string.remove_from_liked else R.string.like))

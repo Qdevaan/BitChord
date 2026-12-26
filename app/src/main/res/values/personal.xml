@@ -375,4 +375,9 @@
     <string name="personal_sort_plays" translatable="false">Most played first</string>
     <string name="personal_sort_last" translatable="false">Last played first</string>
     <string name="personal_sort_rating" translatable="false">Best rated first</string>
+    <string name="personal_you_more" translatable="false">Show every page</string>
+    <string name="personal_you_less" translatable="false">Show fewer</string>
+    <string name="personal_you_pin" translatable="false">Tap the pin to keep a page at the front.</string>
+    <string name="personal_you_pin_page" translatable="false">Keep %1$s at the front</string>
+    <string name="personal_you_unpin_page" translatable="false">Take %1$s off the front</string>
 </resources>
