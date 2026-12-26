@@ -8,6 +8,7 @@ import com.music.bitchord.data.model.ShelfItem
 
 /** The pages of the personal build. One route opens them all, so a new one is an entry here and a branch below. */
 enum class PersonalPage(@StringRes val title: Int) {
+    SONGS(R.string.personal_all_songs),
     LISTS(R.string.personal_lists),
     FOLDER(R.string.personal_folder),
     RELEASES(R.string.personal_releases),
@@ -44,6 +45,7 @@ fun PersonalPageHost(
     contentPadding: PaddingValues,
 ) {
     when (page) {
+        PersonalPage.SONGS -> SongsPage(actions, contentPadding)
         PersonalPage.LISTS -> ListsPage(actions, contentPadding)
         PersonalPage.FOLDER -> FolderPage(arg.orEmpty(), playlists, onBack, contentPadding)
         PersonalPage.RELEASES -> ReleasesPage(actions, contentPadding)

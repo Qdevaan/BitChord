@@ -361,4 +361,18 @@
     <string name="personal_dj_more" translatable="false">More from %1$s. This one is called %2$s.</string>
     <string name="personal_dj_was" translatable="false">That was %1$s. Now, %2$s, by %3$s.</string>
     <string name="personal_dj_next" translatable="false">Coming up, %1$s, by %2$s.</string>
+    <string name="personal_all_songs" translatable="false">All songs</string>
+    <string name="personal_all_songs_subtitle" translatable="false">Downloads, likes, playlists and favourites in one list</string>
+    <string name="personal_songs_find" translatable="false">Find a song, artist or album</string>
+    <string name="personal_songs_all" translatable="false">All</string>
+    <string name="personal_songs_sort" translatable="false">Order (tap to change)</string>
+    <string name="personal_place_device" translatable="false">On this phone</string>
+    <string name="personal_place_playlists" translatable="false">In playlists</string>
+    <string name="personal_place_rated" translatable="false">Rated</string>
+    <string name="personal_place_played" translatable="false">Played</string>
+    <string name="personal_sort_title" translatable="false">By title</string>
+    <string name="personal_sort_artist" translatable="false">By artist</string>
+    <string name="personal_sort_plays" translatable="false">Most played first</string>
+    <string name="personal_sort_last" translatable="false">Last played first</string>
+    <string name="personal_sort_rating" translatable="false">Best rated first</string>
 </resources>

@@ -16,10 +16,12 @@ import com.music.bitchord.ui.navigation.AppRoute
 import com.music.bitchord.ui.screens.LibraryLink
 
 /** What a Library row that opens a personal page has for a browse id; handled by the app, as Spotify's is. */
+private const val SONGS_LINK = "app:songs"
 private const val LISTS_LINK = "app:lists"
 private const val FOLDER_LINK = "app:folder:"
 
 fun personalRouteOf(browseId: String): AppRoute? = when {
+    browseId == SONGS_LINK -> AppRoute.Personal(PersonalPage.SONGS)
     browseId == LISTS_LINK -> AppRoute.Personal(PersonalPage.LISTS)
     browseId.startsWith(FOLDER_LINK) -> AppRoute.Personal(PersonalPage.FOLDER, browseId.removePrefix(FOLDER_LINK))
     else -> null
@@ -46,7 +48,11 @@ fun folderLinks(): List<LibraryLink> {
         item(stringResource(R.string.personal_lists), stringResource(R.string.personal_smart_new_subtitle), LISTS_LINK),
         SfIcons.PlaylistPlay,
     )
-    return listOf(lists) + folders.folders.map { folder ->
+    val songs = LibraryLink(
+        item(stringResource(R.string.personal_all_songs), stringResource(R.string.personal_all_songs_subtitle), SONGS_LINK),
+        SfIcons.MusicNote,
+    )
+    return listOf(songs, lists) + folders.folders.map { folder ->
         LibraryLink(item(folder.name, pluralStringResource(R.plurals.personal_playlists, folder.playlists.size, folder.playlists.size), FOLDER_LINK + folder.id), SfIcons.Folder)
     }
 }

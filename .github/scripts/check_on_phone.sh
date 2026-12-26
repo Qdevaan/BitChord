@@ -237,7 +237,7 @@ take_screenshots() {
   adb shell dumpsys media_session > "$OUT/media-session.txt" || true
   # The personal pages, by the way the app icon's shortcuts open them
   adb shell input keyevent BACK
-  for screen in LISTS MIX RELEASES TASTE KEEP IMPORT GOALS SOUND CURVES VISUALIZER DRIVE ALARM RELAX QUIZ; do
+  for screen in SONGS LISTS MIX RELEASES TASTE KEEP IMPORT GOALS SOUND CURVES VISUALIZER DRIVE ALARM RELAX QUIZ; do
     adb shell am start -a com.music.bitchord.personal.SHORTCUT --es does PAGE --es id "$screen" -n "$ACTIVITY" > /dev/null
     sleep 5
     shot "page-$screen"
