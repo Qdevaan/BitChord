@@ -3,6 +3,7 @@
 # slower than the previous version.
 #
 # Usage: check_on_phone.sh <apk> [apk of the previous version]
+# PART says what to do: "speed" measures, "pages" opens every page and saves a picture of it.
 # Writes screenshots, logs and results.md to $OUT (default: phone).
 set -euo pipefail
 
@@ -11,6 +12,7 @@ previous="${2:-}"
 [ -f "$previous" ] || previous=
 OUT="${OUT:-phone}"
 RUNS="${RUNS:-5}"
+PART="${PART:-speed}"
 PKG=com.bitchord.personal
 ACTIVITY="$PKG/com.music.bitchord.MainActivity"
 DATA="/data/data/$PKG"
@@ -198,7 +200,6 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 
 take_screenshots() {
   local screen
-  adb logcat -c || true
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
   sleep 15
@@ -262,6 +263,26 @@ take_screenshots() {
 
 start_phone
 make_song
+
+if [ "$PART" = pages ]; then
+  adb install "$apk" > /dev/null
+  put_data
+  # Something that was played before, as on a phone in use
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 8
+  adb shell am start -a android.intent.action.VIEW -d "$SONG" -t audio/x-wav -n "$ACTIVITY" > /dev/null
+  sleep 10
+  take_screenshots
+  crashes=$(count_failures screens)
+  echo "Crashes and freezes while opening every page: $crashes" | tee "$OUT/pages.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  if [ "$crashes" -gt 0 ]; then
+    echo "::error::The app crashed or froze on the emulated phone"
+    grep -hE -A 25 "ANR in $PKG|FATAL EXCEPTION" "$OUT/screens.log" | head -80
+    exit 1
+  fi
+  exit 0
+fi
+
 echo '| Version | Opens in | Longest freeze | Slowest frames when scrolling | Processor time per minute, screen off | Crashes and freezes |' > "$OUT/results.md"
 echo '|---|---|---|---|---|---|' >> "$OUT/results.md"
 
@@ -278,14 +299,15 @@ fi
 read -r opened stuck <<< "$(measure new)"
 frame=$(measure_scrolling)
 playing=$(measure_playing)
-take_screenshots
-crashes=$(($(count_failures new) + $(count_failures screens)))
+# Scrolling and playing count too
+adb logcat -d >> "$OUT/new.log"
+crashes=$(count_failures new)
 echo "| New | $opened ms | $stuck ms | $frame ms | $playing ms | $crashes |" >> "$OUT/results.md"
 cat "$OUT/results.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 if [ "$crashes" -gt 0 ]; then
   echo "::error::The app crashed or froze on the emulated phone"
-  grep -hE -A 25 "ANR in $PKG|FATAL EXCEPTION" "$OUT/new.log" "$OUT/screens.log" | head -80
+  grep -hE -A 25 "ANR in $PKG|FATAL EXCEPTION" "$OUT/new.log" | head -80
   failed=1
 fi
 if [ -n "$previous" ] && [ $((opened + stuck)) -gt $(((old_opened + old_stuck) * 3 / 2 + 500)) ]; then

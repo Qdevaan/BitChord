@@ -52,7 +52,7 @@ jobs:
       - name: Build the app
         run: |
           chmod +x gradlew
-          ./gradlew :app:assemblePersonalRelease -Pbitchord.abis=arm64-v8a,x86_64
+          ./gradlew :app:assemblePersonalRelease --parallel --build-cache -Pbitchord.abis=arm64-v8a,x86_64
 
       - name: Collect the APKs
         run: |
@@ -102,7 +102,7 @@ jobs:
       - name: Test
         run: |
           chmod +x gradlew
-          ./gradlew ${{ matrix.command }} --continue
+          ./gradlew ${{ matrix.command }} --parallel --continue
 
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -112,9 +112,14 @@ jobs:
 
   # Opens the app for real, to catch crashes and slowdowns
   phone:
+    name: phone (${{ matrix.part }})
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [speed, pages]
     steps:
       - uses: actions/checkout@v4
 
@@ -124,6 +129,7 @@ jobs:
           path: ${{ runner.temp }}/new
 
       - name: Get the APK of the last good build
+        if: matrix.part == 'speed'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -131,11 +137,13 @@ jobs:
           [ -z "$run" ] || gh run download "$run" --name emulator --dir "$RUNNER_TEMP/previous" || true
 
       - name: Open the app on a phone
+        env:
+          PART: ${{ matrix.part }}
         run: bash .github/scripts/check_on_phone.sh "$RUNNER_TEMP/new/emulator.apk" "$RUNNER_TEMP/previous/emulator.apk"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phone
+          name: phone-${{ matrix.part }}
           path: phone
           retention-days: 14
