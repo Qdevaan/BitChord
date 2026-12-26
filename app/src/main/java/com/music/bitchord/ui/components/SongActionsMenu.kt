@@ -202,6 +202,7 @@ fun SongActionsMenu(
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
+    var showingMore by remember(song.videoId) { mutableStateOf(false) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
@@ -264,53 +265,6 @@ fun SongActionsMenu(
             )
         }
 
-        // Leads the list whenever it's available: which recording is playing
-        // is the one question that has to be answered before any of the rows
-        // below mean anything — there is no point rating, queueing or
-        // downloading the wrong version of a song.
-        //
-        // The two are never both present — one is offered for a track playing
-        // a substituted copy, the other for a track held on YouTube's own —
-        // and between them they are the whole of the choice, which is why they
-        // sit in the same group.
-        if (onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null) {
-            if (startsGroup()) IosMenuSeparator()
-            (onRollbackToOriginal ?: onUpgradeQuality)?.let {
-                ActionRow(
-                    icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
-                    label = stringResource(
-                        if (onRollbackToOriginal != null) {
-                            R.string.revert_to_original
-                        } else {
-                            R.string.upgrade_quality
-                        },
-                    ),
-                    accent = palette.accent,
-                    enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
-                    onClick = it,
-                )
-            }
-            // Which recording, not which quality — a different question from
-            // the row above, so it sits right under it rather than merged
-            // into it.
-            onToggleAudioVersion?.let {
-                ActionRow(
-                    icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
-                    label = stringResource(
-                        when {
-                            audioVersionMissing && isAudioVersion -> R.string.no_video_version
-                            audioVersionMissing -> R.string.no_audio_version
-                            isAudioVersion -> R.string.convert_to_video
-                            else -> R.string.convert_to_audio
-                        },
-                    ),
-                    accent = palette.accent,
-                    enabled = !audioVersionMissing,
-                    onClick = it,
-                )
-            }
-        }
-
         // The account's rows, or for a device-like song the offline
         // player's own pair: a heart that files the track under this device's
         // Liked playlist, and the device's playlists. [likeStatus] is that
@@ -362,15 +316,6 @@ fun SongActionsMenu(
             )
         }
         DownloadRow(song, palette, isOffline, onDownload)
-        onRemoveFromCache?.let {
-            ActionRow(
-                icon = SfIcons.Trash,
-                label = stringResource(R.string.remove_from_cache),
-                accent = palette.accent,
-                onClick = it,
-            )
-        }
-        WebDavUploadRow(song, palette, song.localUri != null, onUploadToWebDav)
 
         if (startsGroup()) IosMenuSeparator()
         // Names where each one leads under it, as a menu's "Go to" does.
@@ -398,27 +343,74 @@ fun SongActionsMenu(
                 description = song.artist.takeIf { it.isNotBlank() },
             ) { onOpenArtist(creditedArtists) }
         }
-        PreviewRow(song, palette.accent)
-        // The host closes the menu as the sheet comes up.
-        ActionRow(SfIcons.Sliders, stringResource(R.string.personal_rate_and_adjust), accent = palette.accent) {
-            PersonalSheets.open(PersonalSheetKind.AboutSong(song))
+        if (startsGroup()) IosMenuSeparator()
+        if (showSleepTimer) {
+            ActionRow(
+                icon = SfIcons.SleepTimer,
+                label = stringResource(R.string.sleep_timer),
+                value = sleepTimerStatus(),
+                accent = palette.accent,
+            ) { pickingSleepTimer = true }
         }
-        ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
-            showingSongInfo = true
-        }
-
-        // The player's own: about the track playing right now rather than
-        // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
-            if (startsGroup()) IosMenuSeparator()
-            if (showSleepTimer) {
-                ActionRow(
-                    icon = SfIcons.SleepTimer,
-                    label = stringResource(R.string.sleep_timer),
-                    value = sleepTimerStatus(),
-                    accent = palette.accent,
-                ) { pickingSleepTimer = true }
+        // What is looked for now and then waits behind one row, so that the
+        // rows of every day are read at a glance.
+        if (!showingMore) {
+            ActionRow(SfIcons.Miscellaneous, stringResource(R.string.more), accent = palette.accent) { showingMore = true }
+        } else {
+            if (onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null) {
+                if (startsGroup()) IosMenuSeparator()
+                (onRollbackToOriginal ?: onUpgradeQuality)?.let {
+                    ActionRow(
+                        icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
+                        label = stringResource(
+                            if (onRollbackToOriginal != null) {
+                                R.string.revert_to_original
+                            } else {
+                                R.string.upgrade_quality
+                            },
+                        ),
+                        accent = palette.accent,
+                        enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
+                        onClick = it,
+                    )
+                }
+                // Which recording, not which quality — a different question from
+                // the row above, so it sits right under it rather than merged
+                // into it.
+                onToggleAudioVersion?.let {
+                    ActionRow(
+                        icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
+                        label = stringResource(
+                            when {
+                                audioVersionMissing && isAudioVersion -> R.string.no_video_version
+                                audioVersionMissing -> R.string.no_audio_version
+                                isAudioVersion -> R.string.convert_to_video
+                                else -> R.string.convert_to_audio
+                            },
+                        ),
+                        accent = palette.accent,
+                        enabled = !audioVersionMissing,
+                        onClick = it,
+                    )
+                }
             }
+            PreviewRow(song, palette.accent)
+            // The host closes the menu as the sheet comes up.
+            ActionRow(SfIcons.Sliders, stringResource(R.string.personal_rate_and_adjust), accent = palette.accent) {
+                PersonalSheets.open(PersonalSheetKind.AboutSong(song))
+            }
+            ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
+                showingSongInfo = true
+            }
+            onRemoveFromCache?.let {
+                ActionRow(
+                    icon = SfIcons.Trash,
+                    label = stringResource(R.string.remove_from_cache),
+                    accent = palette.accent,
+                    onClick = it,
+                )
+            }
+            WebDavUploadRow(song, palette, song.localUri != null, onUploadToWebDav)
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
             onAutomixOverview?.let {

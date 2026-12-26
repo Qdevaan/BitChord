@@ -119,7 +119,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [speed, pages]
+        part: [speed, pages, videos]
     steps:
       - uses: actions/checkout@v4
 

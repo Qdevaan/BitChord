@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -56,11 +54,9 @@ import com.music.bitchord.data.stats.ListeningWeek
 import com.music.bitchord.personal.Personal
 import com.music.bitchord.personal.PersonalStores
 import com.music.bitchord.personal.ui.length
-import com.music.bitchord.ui.components.NoArtwork
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
-import com.music.bitchord.ui.replay.ReplayHeroCard
 import com.music.bitchord.ui.replay.ReplayStoryPage
 import com.music.bitchord.ui.theme.coverAccent
 import java.time.format.TextStyle
@@ -84,7 +80,6 @@ fun YouScreen(
     account: Account?,
     signedIn: Boolean,
     onAccount: () -> Unit,
-    highlights: List<ReplayHeroCard>,
     onOpenReplay: (ReplayStoryPage) -> Unit,
     tiles: List<YouGroup>,
     onSettings: () -> Unit,
@@ -111,25 +106,21 @@ fun YouScreen(
         }
         item(key = "account") { AccountRow(account, signedIn, onAccount) }
         item(key = "week") { WeekCard(week) { onOpenReplay(ReplayStoryPage.INTRO) } }
-        if (highlights.size > 1) item(key = "highlights") { Highlights(highlights, onOpenReplay) }
         item(key = "tiles") {
             Column(
                 verticalArrangement = Arrangement.spacedBy(TILE_GAP),
                 modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
             ) {
                 val all = tiles.flatMap { it.tiles }
-                front.mapNotNull { key -> all.firstOrNull { it.key == key } }.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                        pair.forEach { tile -> Tile(tile, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
+                Column(Modifier.clip(CARD_SHAPE).background(MaterialTheme.colorScheme.surface)) {
+                    front.mapNotNull { key -> all.firstOrNull { it.key == key } }.forEach { PageRow(it) }
+                    PageRow(
+                        YouTile("all", SfIcons.Apps, stringResource(if (showAll) R.string.personal_you_less else R.string.personal_you_more)) {
+                            showAll = !showAll
+                        },
+                    )
+                    PageRow(YouTile("settings", SfIcons.Settings, stringResource(R.string.settings), onSettings))
                 }
-                Tile(
-                    YouTile("all", SfIcons.Apps, stringResource(if (showAll) R.string.personal_you_less else R.string.personal_you_more)) {
-                        showAll = !showAll
-                    },
-                    Modifier.fillMaxWidth(),
-                )
                 if (showAll) {
                     Text(
                         stringResource(R.string.personal_you_pin),
@@ -139,10 +130,6 @@ fun YouScreen(
                     )
                     tiles.forEach { group -> EveryPage(group, front) }
                 }
-                Tile(
-                    YouTile("settings", SfIcons.Settings, stringResource(R.string.settings), onSettings),
-                    Modifier.fillMaxWidth(),
-                )
             }
         }
     }
@@ -319,31 +306,26 @@ private fun WeekCard(week: ListeningWeek?, onOpenReplay: () -> Unit) {
 @Composable
 private fun listeningTime(ms: Long): String = length((ms / 60_000).toInt())
 
+/** A page as a row of its card, with what [trailing] adds at its end. */
 @Composable
-private fun Tile(tile: YouTile, modifier: Modifier = Modifier) {
+private fun PageRow(tile: YouTile, trailing: @Composable () -> Unit = {}) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .heightIn(min = 64.dp)
-            .clip(TILE_SHAPE)
-            .background(MaterialTheme.colorScheme.surface)
+        modifier = Modifier
+            .fillMaxWidth()
             .clickable(onClick = tile.onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 56.dp)
+            .padding(start = 18.dp, end = 6.dp),
     ) {
-        Icon(
-            tile.icon,
-            contentDescription = null,
-            tint = coverAccent(),
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(12.dp))
+        Icon(tile.icon, contentDescription = null, tint = coverAccent(), modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
-            text = tile.title,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.bodyMedium.fontSize),
+            tile.title,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        trailing()
     }
 }
 
@@ -360,21 +342,7 @@ private fun EveryPage(group: YouGroup, front: List<String>) {
         Column(Modifier.clip(CARD_SHAPE).background(MaterialTheme.colorScheme.surface)) {
             group.tiles.forEach { tile ->
                 val kept = tile.key in front
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = tile.onClick)
-                        .padding(start = 18.dp, end = 6.dp),
-                ) {
-                    Icon(tile.icon, contentDescription = null, tint = coverAccent(), modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        tile.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
+                PageRow(tile) {
                     Icon(
                         SfIcons.Pin,
                         contentDescription = stringResource(if (kept) R.string.personal_you_unpin_page else R.string.personal_you_pin_page, tile.title),
@@ -393,61 +361,7 @@ private fun EveryPage(group: YouGroup, front: List<String>) {
     }
 }
 
-/** What the listening adds up to: the song, the artist and the album, each leading to its page of Replay. */
-@Composable
-private fun Highlights(cards: List<ReplayHeroCard>, onOpen: (ReplayStoryPage) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(TILE_GAP),
-        modifier = Modifier.padding(vertical = 4.dp),
-    ) {
-        // Not the time listened: the week above says that already.
-        items(cards.filter { it.page != ReplayStoryPage.MINUTES }, key = { it.page }) { card ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .width(270.dp)
-                    .clip(TILE_SHAPE)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { onOpen(card.page) }
-                    .padding(12.dp),
-            ) {
-                Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    NoArtwork()
-                    AsyncImage(
-                        model = card.artworkUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(card.label, style = MaterialTheme.typography.labelMedium, color = coverAccent(), maxLines = 1)
-                    Text(
-                        card.value,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    card.detail?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 private val TILE_GAP = 10.dp
-private val TILE_SHAPE = RoundedCornerShape(22.dp)
 private val CARD_SHAPE = RoundedCornerShape(28.dp)
 private val BAR_HEIGHT = 84.dp
 

@@ -1,6 +1,7 @@
 package com.music.bitchord.playback
 
 import com.music.bitchord.personal.DjVoice
+import com.music.bitchord.personal.Clips
 import com.music.bitchord.personal.PersonalPlayback
 import com.music.bitchord.personal.SongPreview
 import com.music.bitchord.personal.Personal
@@ -4428,6 +4429,8 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val current = exoPlayer.currentMediaItem?.toSong() ?: return
+        // After a talk or a film nothing starts by itself.
+        if (Clips.has(current.videoId)) return
         if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += current
         // In a party the server's queue is the one being topped up, and this
         // player's copy of it lags behind by however long reconcile is held off
@@ -9866,7 +9869,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
 
-        if (!AppSettings.syncedLyrics.value) {
+        if (!AppSettings.syncedLyrics.value || Clips.has(currentSong.videoId)) {
             serviceLyrics = null
             stopLyricsTicker()
             return

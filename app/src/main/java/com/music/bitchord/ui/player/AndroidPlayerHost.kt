@@ -24,6 +24,8 @@ import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
+import com.music.bitchord.personal.Clips
+import com.music.bitchord.personal.ui.VideoStrip
 import com.music.bitchord.playback.MusicOnlyPlayback
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
@@ -162,6 +164,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         AndroidMusicVideo(videoId, fit, onRenderedChanged, modifier)
 
     override fun showsMusicVideoPicture(videoId: String): Boolean = MusicOnlyPlayback.showsPicture(videoId)
+
+    override fun isClip(song: Song): Boolean = Clips.has(song.videoId)
+
+    @Composable
+    override fun VideoControls(song: Song, modifier: Modifier) = VideoStrip(song, modifier)
 
     override val musicVideoAspect: StateFlow<Float> get() = MusicVideoEngine.aspect
 

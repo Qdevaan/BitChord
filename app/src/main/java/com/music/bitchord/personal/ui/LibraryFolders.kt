@@ -33,6 +33,7 @@ fun personalPageTitle(route: AppRoute.Personal): String {
     val own = when (route.page) {
         PersonalPage.FOLDER -> folders.folders.firstOrNull { it.id == route.arg }?.name
         PersonalPage.CURVE -> route.arg
+        PersonalPage.CHANNEL -> videoPageNames[route.arg.orEmpty()]
         else -> null
     }
     return own ?: stringResource(route.page.title)

@@ -2803,7 +2803,7 @@ fun NowPlayingScreen(
                                     // Faded with the player rather than flown with
                                     // the sleeve: the cover in the bar has none.
                                     .graphicsLayer { alpha = if (panelOpen) 0f else dockFade() },
-                                bestPart = { BestPartPill(
+                                bestPart = { SleeveButtons(
                                     song, position, playerHaze, onSeek,
                                     overlayOpen = { overlayOpen.value },
                                 ) },
@@ -4340,9 +4340,10 @@ fun NowPlayingScreen(
                                             }
                                         },
                                     // Under the stats, or in their place with them off.
-                                    bestPart = { BestPartPill(
+                                    bestPart = { SleeveButtons(
                                     song, position, playerHaze, onSeek,
                                     overlayOpen = { overlayOpen.value },
+                                    videos = false,
                                 ) },
                                 )
                             }
@@ -4418,6 +4419,30 @@ fun NowPlayingScreen(
                             }
                         }
 
+                        // A video's own buttons, at the foot of the sleeve's
+                        // square: clear of a wide picture, and over a tall one.
+                        if (song.isVideo) {
+                            WhileShown({ !collapsePastHalf && !docking() }) {
+                                SleeveButtons(
+                                    song, position, playerHaze, onSeek,
+                                    overlayOpen = { overlayOpen.value },
+                                    modifier = Modifier
+                                        .layout { measurable, _ ->
+                                            val placeable = measurable.measure(Constraints(maxWidth = boxWidthPx))
+                                            layout(boxWidthPx, placeable.height) {
+                                                placeable.placeRelative(
+                                                    (boxWidthPx - placeable.width) / 2,
+                                                    (artTop() + artSize() - 8.dp).roundToPx() - placeable.height,
+                                                )
+                                            }
+                                        }
+                                        .graphicsLayer {
+                                            alpha = (1f - p() * 2f).coerceIn(0f, 1f)
+                                            translationX = swipeSettle.value * (1f - p())
+                                        },
+                                )
+                            }
+                        }
 
                         // ---- Title + menu ----
                         Row(

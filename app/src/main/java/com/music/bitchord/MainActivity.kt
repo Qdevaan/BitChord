@@ -1,6 +1,14 @@
 package com.music.bitchord
 
+import com.music.bitchord.personal.Clips
+import com.music.bitchord.ui.isServerAnswer
 import com.music.bitchord.personal.SmartPlaylists
+import com.music.bitchord.personal.ui.FloatingVideo
+import com.music.bitchord.personal.ui.NewVideosShelf
+import com.music.bitchord.personal.ui.SearchSources
+import com.music.bitchord.personal.ui.VideoSearchPage
+import com.music.bitchord.personal.ui.WithFloatingVideo
+import com.music.bitchord.personal.ui.clipChannel
 import com.music.bitchord.personal.ui.PersonalActions
 import com.music.bitchord.personal.ui.PersonalPage
 import com.music.bitchord.personal.ui.PersonalPageHost
@@ -24,7 +32,8 @@ import com.music.bitchord.ui.screens.YouTile
 import com.music.bitchord.ui.screens.YouScreen
 import com.music.bitchord.ui.screens.QuickAction
 import com.music.bitchord.ui.screens.KeepListening
-import com.music.bitchord.ui.screens.DiscoverHeader
+import com.music.bitchord.ui.screens.SearchHeader
+import com.music.bitchord.ui.screens.ShowMoreRows
 import com.music.bitchord.ui.theme.coverAccent
 import android.Manifest
 import android.content.Context
@@ -333,7 +342,6 @@ import com.music.bitchord.ui.components.MiniPlayer
 import com.music.bitchord.ui.components.QueueActionNotice
 import com.music.bitchord.ui.components.QueueActionNoticeHost
 import com.music.bitchord.ui.components.TopBarAccountButton
-import com.music.bitchord.ui.screens.SegmentedControl
 import com.music.bitchord.ui.components.SearchField
 import com.music.bitchord.sharedui.resources.Res as SharedRes
 import com.music.bitchord.sharedui.resources.search_hint
@@ -415,7 +423,6 @@ import com.music.bitchord.ui.screens.SearchScreen
 import com.music.bitchord.data.settings.SongSort
 import com.music.bitchord.ui.onboarding.OnboardingScreen
 import com.music.bitchord.ui.replay.ReplayScreen
-import com.music.bitchord.ui.replay.cards
 import com.music.bitchord.ui.replay.ReplayShareSheet
 import com.music.bitchord.ui.replay.ReplayStories
 import com.music.bitchord.ui.replay.ReplayStoryPage
@@ -489,6 +496,7 @@ class MainActivity : AppCompatActivity() {
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         Shortcuts.consume(intent)
+        FloatingVideo.follow(this)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -541,12 +549,14 @@ class MainActivity : AppCompatActivity() {
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    BitChordApp(
-                        darkTheme = darkTheme,
-                        windowWidth = maxWidth,
-                        windowHeight = maxHeight,
-                        appBackdrop = appBackdrop,
-                    )
+                    WithFloatingVideo(this@MainActivity, maxWidth, maxHeight) { width, height ->
+                        BitChordApp(
+                            darkTheme = darkTheme,
+                            windowWidth = width,
+                            windowHeight = height,
+                            appBackdrop = appBackdrop,
+                        )
+                    }
                 }
                 }
             }
@@ -582,6 +592,11 @@ class MainActivity : AppCompatActivity() {
                 View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
             }
         }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        FloatingVideo.left(this)
     }
 
     /**
@@ -639,15 +654,12 @@ private fun BitChordApp(
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    // Search has no tab of its own in the bar: the one it was opened from stays lit, and back returns to it.
+    // The search field and the You page lie over a tab: the one they were opened from stays lit, and back returns to it.
     var tabUnderSearch by rememberSaveable { mutableIntStateOf(TAB_HOME) }
-    // Which of Discover's two pages its tab opens.
-    var discoverTab by rememberSaveable { mutableIntStateOf(TAB_EXPLORE) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
-        if (selectedTab != TAB_SEARCH) tabUnderSearch = selectedTab
-        if (selectedTab == TAB_EXPLORE || selectedTab == TAB_RADIO) discoverTab = selectedTab
+        if (selectedTab != TAB_SEARCH && selectedTab != TAB_YOU) tabUnderSearch = selectedTab
     }
     /**
      * Whether the player's sheet is up. The player is always a full-screen
@@ -1475,14 +1487,11 @@ private fun BitChordApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val discoverLabel = stringResource(R.string.personal_discover)
-    val youLabel = stringResource(R.string.personal_you)
-    val tabs = remember(homeLabel, discoverLabel, libraryLabel, youLabel) {
+    val tabs = remember(homeLabel, searchLabel, libraryLabel) {
         listOf(
             BottomTab(homeLabel, BitChordIcons.Home),
-            BottomTab(discoverLabel, BitChordIcons.TabExplore),
+            BottomTab(searchLabel, BitChordIcons.TabSearch),
             BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(youLabel, SfIcons.Person),
         )
     }
 
@@ -2146,8 +2155,12 @@ private fun BitChordApp(
         val session = controller ?: return@LaunchedEffect
         when (request) {
             is LinkRequest.Track -> {
-                val song = YtMusicRepository.trackLinks(request.videoId).getOrNull()
-                if (song == null) {
+                val clip = if (request.plain) Clips.fromLink(request.videoId) else null
+                val song = clip ?: YtMusicRepository.trackLinks(request.videoId).getOrNull()
+                if (clip != null) {
+                    playFrom(listOf(clip), 0, QueueSource(sharedLinkLabel, PlaybackSourceType.SHARED_LINK, clip.videoId))
+                    if (!Personal.prefs.videoAsAudio) showNowPlaying = true
+                } else if (song == null) {
                     Toast.makeText(
                         context,
                         context.getString(R.string.couldnt_open_link),
@@ -2311,7 +2324,7 @@ private fun BitChordApp(
                 result.fold(
                     onSuccess = stamp,
                     onFailure = {
-                        val message = it.message ?: context.getString(R.string.couldnt_load_tracks)
+                        val message = it.message?.takeUnless(::isServerAnswer) ?: context.getString(R.string.couldnt_load_tracks)
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     },
                 )
@@ -2382,15 +2395,12 @@ private fun BitChordApp(
     }
     // Shared by the Library tab itself and by a shelf's "Show all" page, so a
     // card opens the same way from either.
-    val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
+    val onLibraryItemClick: (ShelfItem) -> Unit = onClick@{ item ->
         item.browseId?.let { id ->
-            if (id == SPOTIFY_BROWSE_ID) {
-                navigator.push(AppRoute.Spotify)
-                return@let
-            }
-            personalRouteOf(id)?.let {
-                navigator.push(it)
-                return@let
+            val own = if (id == SPOTIFY_BROWSE_ID) AppRoute.Spotify else personalRouteOf(id)
+            if (own != null) {
+                navigator.push(own)
+                return@onClick
             }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
@@ -2611,6 +2621,10 @@ private fun BitChordApp(
     fun personalActions() = PersonalActions(
         player = { controller },
         play = { songs, index, from -> playFrom(songs, index, QueueSource(from, PlaybackSourceType.BROWSE)) },
+        watch = { songs, from ->
+            playFrom(songs, 0, QueueSource(from, PlaybackSourceType.BROWSE))
+            if (!Personal.prefs.videoAsAudio) showNowPlaying = true
+        },
         // The player lies over every page, so it goes down for one that is opened.
         openList = { id, title ->
             dismissPlayer()
@@ -2632,6 +2646,17 @@ private fun BitChordApp(
             viewModel.closeDetail()
             selectedTab = TAB_SEARCH
             if (words.isNotEmpty()) viewModel.searchFor(words)
+        },
+        searchVideos = { words ->
+            dismissPlayer()
+            navigator.clear()
+            viewModel.closeDetail()
+            selectedTab = TAB_SEARCH
+            viewModel.setSearchSource(SearchSource.VIDEOS)
+            if (words.isNotEmpty()) {
+                viewModel.onQueryChange(words)
+                viewModel.submitSearch()
+            }
         },
         playNext = playSongsNext,
         queue = addSongsToQueue,
@@ -2681,12 +2706,10 @@ private fun BitChordApp(
         keyColors = if (disableArtistVideo) detailApple?.stillKeyColors else detailApple?.keyColors(),
     )
 
-    // One set of numbers for the cards, the page, the stories and the shared
-    // picture, so they cannot disagree. Read while any of them is on screen —
-    // which includes the Library tab, since the cards live at the top of it.
-    // See [rememberReplayState].
-    val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare ||
-        (selectedTab == TAB_YOU && detail == null && route == null)
+    // One set of numbers for the page, the stories and the shared picture, so
+    // they cannot disagree. Read while any of them is on screen. See
+    // [rememberReplayState].
+    val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare
     val replayPageOpen = replayEntryId != null || replayStory != null || showReplayShare
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen, replayPageOpen)
     // The year the Home button offers. Read only while Home or the story is up.
@@ -2709,9 +2732,6 @@ private fun BitChordApp(
     // The story has its own soundtrack: whatever was playing stops for it, and
     // stays stopped after, rather than coming back in under the last card.
     LaunchedEffect(yearStoryOpen) { if (yearStoryOpen) controller?.pause() }
-    val replayCards = remember(replay.summary) {
-        replay.summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty()
-    }
 
     // ---- The track in the player ----
     // Whatever started this track knew its title and its artwork, but rarely
@@ -3003,7 +3023,10 @@ private fun BitChordApp(
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
                 dismissPlayer()
-                if (id != null) {
+                val channel = clipChannel(player.song)
+                if (channel != null) {
+                    navigator.push(channel)
+                } else if (id != null) {
                     viewModel.openDetail(
                         id,
                         name,
@@ -3121,7 +3144,11 @@ private fun BitChordApp(
         selectedMoodGenre != null || selectedTab != TAB_HOME
     val goBack: () -> Unit = {
         if (!navigator.pop() && !viewModel.closeMoodGenre()) {
-            selectedTab = if (selectedTab == TAB_SEARCH) tabUnderSearch else TAB_HOME
+            selectedTab = when (selectedTab) {
+                TAB_SEARCH, TAB_YOU -> tabUnderSearch
+                TAB_RADIO -> TAB_EXPLORE
+                else -> TAB_HOME
+            }
         }
     }
 
@@ -3765,7 +3792,6 @@ private fun BitChordApp(
                                     isPlaying = player.isPlaying,
                                     title = stringResource(R.string.listen_now),
                                     signedIn = signedIn,
-                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                     onItemClick = { item, shelfTitle ->
                                         val song = shelfSong(item)
                                         // Hoisted because ShelfItem lives in :shared, and
@@ -3815,13 +3841,11 @@ private fun BitChordApp(
                                     replayYear = replayYearBadge,
                                     homeLayout = homeLayout,
                                     greeting = homeGreeting(),
+                                    moreRows = { ShowMoreRows(it) },
                                     lead = {
                                         KeepListening(
                                             song = player.song,
-                                            next = player.queue.getOrNull(player.queueIndex + 1),
                                             isPlaying = player.isPlaying,
-                                            position = player.position,
-                                            durationMs = player.durationMs,
                                             onOpen = { showNowPlaying = true },
                                             onPlayPause = togglePlayPause,
                                             actions = homeActions,
@@ -3883,9 +3907,31 @@ private fun BitChordApp(
                                     onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                     pullState = explorePull,
                                     contentPadding = listPadding,
-                                    header = { DiscoverHeader(mixes = false) { if (it) selectedTab = TAB_RADIO } },
+                                    header = {
+                                        SearchHeader(
+                                            onSearch = {
+                                                viewModel.onQueryChange("")
+                                                searchFocusRequested = true
+                                                selectedTab = TAB_SEARCH
+                                            },
+                                            onMixes = { selectedTab = TAB_RADIO },
+                                            onOpen = navigator::push,
+                                        )
+                                        NewVideosShelf(personalActions())
+                                    },
                                 )
-                                TAB_SEARCH -> SearchScreen(
+                                TAB_SEARCH -> if (searchSource == SearchSource.VIDEOS) VideoSearchPage(
+                                    query = query,
+                                    actions = personalActions(),
+                                    onWords = { words ->
+                                        viewModel.onQueryChange(words)
+                                        viewModel.submitSearch()
+                                    },
+                                    source = searchSource,
+                                    onSource = onSearchSourceChange,
+                                    topPadding = topBarHeight() + 4.dp,
+                                    contentPadding = listPadding,
+                                ) else SearchScreen(
                                     query = query,
                                     onQueryChange = viewModel::onQueryChange,
                                     filter = filter,
@@ -4017,19 +4063,7 @@ private fun BitChordApp(
                                     // suggestions and filters, and a gap reads as a break.
                                     topPadding = topBarHeight() + 4.dp,
                                     showField = false,
-                                    // The settings page's own two-state selector, so the
-                                    // app has one look for "pick one of these".
-                                    sourceSwitcher = {
-                                        SegmentedControl(
-                                            options = listOf(
-                                                stringResource(R.string.search_source_youtube),
-                                                stringResource(R.string.library),
-                                                stringResource(R.string.search_source_addons),
-                                            ),
-                                            selectedIndex = searchSource.ordinal,
-                                            onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
-                                        )
-                                    },
+                                    sourceSwitcher = { SearchSources(searchSource, onSearchSourceChange) },
                                     searchingLibrary = searchSource == SearchSource.LIBRARY,
                                     libraryResults = libraryResults,
                                     searchingAddons = searchSource == SearchSource.ADDONS,
@@ -4069,8 +4103,7 @@ private fun BitChordApp(
                                     },
                                 )
                                 TAB_RADIO -> MixesScreen(
-                                    title = null,
-                                    header = { DiscoverHeader(mixes = true) { if (!it) selectedTab = TAB_EXPLORE } },
+                                    title = stringResource(R.string.personal_discover_mixes),
                                     state = mixesState,
                                     signedIn = signedIn,
                                     listState = mixesListState,
@@ -4105,7 +4138,6 @@ private fun BitChordApp(
                                             webSession = WebSessionMode.SIGN_IN
                                         }
                                     },
-                                    highlights = replayCards,
                                     onOpenReplay = { page ->
                                         replayLandingPage = page
                                         navigator.push(AppRoute.Replay)
@@ -4244,7 +4276,7 @@ private fun BitChordApp(
                         }
                     }
                     val onTabSelected: (Int) -> Unit = { index ->
-                        openTab(if (BAR_TABS[index] == TAB_EXPLORE) discoverTab else BAR_TABS[index])
+                        openTab(BAR_TABS[index])
                     }
 
                     FrostedTopBar(
@@ -4275,6 +4307,8 @@ private fun BitChordApp(
                                 detail != null -> detail.title
                                 selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
                                 selectedTab == TAB_SEARCH -> searchLabel
+                                selectedTab == TAB_YOU -> stringResource(R.string.personal_you)
+                                selectedTab == TAB_RADIO -> stringResource(R.string.personal_discover_mixes)
                                 else -> tabs[barIndexOf(selectedTab)].label
                             }
                         },
@@ -4303,7 +4337,8 @@ private fun BitChordApp(
                         // The same step the back gesture takes — see [goBack] —
                         // offered on anything pushed over a tab.
                         onBack = when {
-                            route != null || detail != null || selectedMoodGenre != null -> goBack
+                            route != null || detail != null || selectedMoodGenre != null ||
+                                selectedTab == TAB_YOU || selectedTab == TAB_RADIO -> goBack
                             else -> null
                         },
                         modifier = Modifier.align(Alignment.TopCenter),
@@ -4328,7 +4363,9 @@ private fun BitChordApp(
                                     onQueryChange = viewModel::onQueryChange,
                                     onSubmit = viewModel::submitSearch,
                                     focusRequester = searchFieldFocus,
-                                    placeholder = org.jetbrains.compose.resources.stringResource(
+                                    placeholder = if (searchSource == SearchSource.VIDEOS) {
+                                        stringResource(R.string.personal_video_find)
+                                    } else org.jetbrains.compose.resources.stringResource(
                                         if (searchSource == SearchSource.LIBRARY) {
                                             SharedRes.string.search_library_hint
                                         } else if (searchSource == SearchSource.ADDONS) {
@@ -4560,7 +4597,8 @@ private fun BitChordApp(
                                 // three of its own controls — Apple Music leaves the
                                 // profile off its album pages too.
                                 val onTab = route == null && detail == null && selectedMoodGenre == null
-                                if (!isReleaseDetail && !(onTab && selectedTab == TAB_SEARCH)) {
+                                // The tabs have a tab for it.
+                                if (!isReleaseDetail && !onTab) {
                                     IconButton(onClick = { openTab(TAB_SEARCH) }) {
                                         Icon(
                                             BitChordIcons.TabSearch,
@@ -4569,23 +4607,10 @@ private fun BitChordApp(
                                         )
                                     }
                                 }
-                                if (onTab && selectedTab == TAB_YOU) {
-                                    // The page itself opens with the account.
-                                    IconButton(onClick = { navigator.push(AppRoute.Settings) }) {
-                                        Icon(
-                                            SfIcons.Settings,
-                                            contentDescription = stringResource(R.string.settings),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                } else if (!isReleaseDetail) TopBarAccountButton(
+                                // Leads to the You page, which opens with the account.
+                                if (onTab && selectedTab != TAB_YOU) TopBarAccountButton(
                                     account = account,
-                                    onClick = {
-                                        if (signedIn) {
-                                            viewModel.loadChannels()
-                                            showAccountSelector = true
-                                        } else navigator.push(AppRoute.Settings)
-                                    },
+                                    onClick = { openTab(TAB_YOU) },
                                     onSwipeProfile = { forward -> viewModel.stepProfile(forward) },
                                 )
                             }
@@ -4617,7 +4642,7 @@ private fun BitChordApp(
                     val onActiveTabTap: () -> Unit = fun() {
                         // Capture overlay state at tap time, before any navigation handler clears it.
                         if (route != null || detail != null || selectedMoodGenre != null) return
-                        if (selectedTab == TAB_SEARCH) return
+                        if (selectedTab == TAB_SEARCH || selectedTab == TAB_YOU || selectedTab == TAB_RADIO) return
                         haptics.play(Haptic.Select)
                         scrollJob?.cancel()
                         scrollJob = scrollScope.launch {
@@ -4625,7 +4650,7 @@ private fun BitChordApp(
                         }
                     }
 
-                    val barIndex = barIndexOf(if (selectedTab == TAB_SEARCH) tabUnderSearch else selectedTab)
+                    val barIndex = barIndexOf(if (selectedTab == TAB_SEARCH || selectedTab == TAB_YOU) tabUnderSearch else selectedTab)
                     val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                     if (glassActive) Column(
                         modifier = Modifier
@@ -4788,7 +4813,8 @@ private fun BitChordApp(
             val share: () -> Unit = {
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
+                    val site = if (Clips.has(song.videoId)) "www" else "music"
+                    putExtra(Intent.EXTRA_TEXT, "https://$site.youtube.com/watch?v=${song.videoId}")
                 }
                 context.startActivity(Intent.createChooser(sendIntent, song.title))
                 songActions = null
@@ -4831,7 +4857,8 @@ private fun BitChordApp(
             // whether or not the other version has been found yet: the
             // switch looks it up, and says so when there isn't one.
             val onToggleVersion: (() -> Unit)? = if (
-                controller?.currentMediaItem?.mediaId == song.videoId
+                // A talk is one recording; the player's own switch hides its picture.
+                controller?.currentMediaItem?.mediaId == song.videoId && !Clips.has(song.videoId)
             ) {
                 toggle@{
                     songActions = null
@@ -5036,7 +5063,12 @@ private fun BitChordApp(
                     // name, and the menu row alone cannot say which was meant.
                     // Hand the whole list to a picker rather than opening the
                     // lead and leaving the rest unreachable.
-                    if (credited.size > 1) {
+                    val channel = clipChannel(song)
+                    if (channel != null) {
+                        songActions = null
+                        dismissPlayer()
+                        navigator.push(channel)
+                    } else if (credited.size > 1) {
                         songActions = null
                         artistPickerTarget = song
                     } else {
@@ -6914,10 +6946,11 @@ private const val TAB_SEARCH = 4
 private const val TAB_YOU = 5
 
 /**
- * What the bar shows, in its order. Mixes is Discover's second page and Search
- * is opened from the top bar, so neither has a tab of its own.
+ * What the bar shows, in its order. The Search tab is the page of genres, with
+ * the search field and the mixes a tap further in; the account photo leads to
+ * the You page.
  */
-private val BAR_TABS = intArrayOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY, TAB_YOU)
+private val BAR_TABS = intArrayOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY)
 
 private fun barIndexOf(tab: Int): Int =
     BAR_TABS.indexOf(if (tab == TAB_RADIO) TAB_EXPLORE else tab).coerceAtLeast(0)
@@ -6935,6 +6968,7 @@ private fun youTiles(open: (AppRoute) -> Unit): List<YouGroup> {
                 page(SfIcons.PlaylistPlay, PersonalPage.LISTS),
                 page(SfIcons.AutoAwesome, PersonalPage.MIX),
                 page(SfIcons.Album, PersonalPage.RELEASES),
+                page(SfIcons.Video, PersonalPage.VIDEOS),
                 page(SfIcons.FilterAlt, PersonalPage.TASTE),
                 page(SfIcons.Downloaded, PersonalPage.KEEP),
                 page(SfIcons.FileDownload, PersonalPage.IMPORT),
@@ -6971,9 +7005,6 @@ private fun rememberHomeActions(open: (ShelfItem) -> Unit, push: (AppRoute) -> U
     val likedTitle = stringResource(R.string.auto_liked)
     val downloads = stringResource(R.string.downloads)
     val history = stringResource(R.string.history)
-    val moods = stringResource(R.string.personal_moods)
-    val mix = stringResource(R.string.personal_mix)
-    val lists = stringResource(R.string.personal_smart_short)
     fun folder(title: String, id: String) =
         ShelfItem(title = title, subtitle = "", thumbnailUrl = null, videoId = null, browseId = id)
     val likedId = if (signedIn) LIKED_MUSIC_BROWSE_ID else OfflinePlaylists.LIKED_BROWSE_ID
@@ -6981,9 +7012,6 @@ private fun rememberHomeActions(open: (ShelfItem) -> Unit, push: (AppRoute) -> U
         QuickAction(BitChordIcons.HeartFilled, liked) { open(folder(likedTitle, likedId)) },
         QuickAction(BitChordIcons.Download, downloads) { open(folder(downloads, "local:downloads")) },
         QuickAction(SfIcons.History, history) { push(AppRoute.History) },
-        QuickAction(SfIcons.AutoAwesome, mix) { push(AppRoute.Personal(PersonalPage.MIX)) },
-        QuickAction(SfIcons.PlaylistPlay, lists) { push(AppRoute.Personal(PersonalPage.LISTS)) },
-        QuickAction(SfIcons.Heart, moods) { push(AppRoute.Moods) },
     )
 }
 

@@ -376,9 +376,51 @@
     <string name="personal_sort_plays" translatable="false">Most played first</string>
     <string name="personal_sort_last" translatable="false">Last played first</string>
     <string name="personal_sort_rating" translatable="false">Best rated first</string>
-    <string name="personal_you_more" translatable="false">Show every page</string>
-    <string name="personal_you_less" translatable="false">Show fewer</string>
+    <string name="personal_you_more" translatable="false">More</string>
+    <string name="personal_you_less" translatable="false">Less</string>
     <string name="personal_you_pin" translatable="false">Tap the pin to keep a page at the front.</string>
     <string name="personal_you_pin_page" translatable="false">Keep %1$s at the front</string>
     <string name="personal_you_unpin_page" translatable="false">Take %1$s off the front</string>
+    <string name="personal_search_music" translatable="false">Music</string>
+    <string name="personal_video_page" translatable="false">YouTube videos</string>
+    <string name="personal_video_find" translatable="false">Search all of YouTube</string>
+    <string name="personal_video_find_subtitle" translatable="false">Podcasts, talks, tutorials and more, to watch or just hear</string>
+    <string name="personal_video_hint_empty" translatable="false">Look for any video on YouTube, to watch it or just hear it.</string>
+    <string name="personal_video_all" translatable="false">All</string>
+    <string name="personal_video_videos" translatable="false">Videos</string>
+    <string name="personal_video_long" translatable="false">Over 20 minutes</string>
+    <string name="personal_video_live" translatable="false">Live</string>
+    <string name="personal_video_channels" translatable="false">Channels</string>
+    <string name="personal_video_lists" translatable="false">Playlists</string>
+    <string name="personal_video_list" translatable="false">Playlist</string>
+    <string name="personal_video_continue" translatable="false">Go on watching</string>
+    <string name="personal_video_searches" translatable="false">Looked for before</string>
+    <string name="personal_video_searches_clear" translatable="false">Clear this list</string>
+    <string name="personal_video_failed" translatable="false">YouTube didn\'t answer. Check the internet and try again.</string>
+    <string name="personal_video_again" translatable="false">Try again</string>
+    <string name="personal_video_none" translatable="false">Nothing found.</string>
+    <string name="personal_video_play_all" translatable="false">Play all</string>
+    <string name="personal_video_follow" translatable="false">Follow</string>
+    <string name="personal_video_following" translatable="false">Following</string>
+    <string name="personal_video_followed" translatable="false">Channels you follow</string>
+    <string name="personal_video_followed_none" translatable="false">Open a channel and tap Follow. Its new videos show up here and in Discover.</string>
+    <string name="personal_video_new" translatable="false">New videos</string>
+    <string name="personal_video_ways" translatable="false">How videos play</string>
+    <string name="personal_video_only_audio" translatable="false">Only play the sound</string>
+    <string name="personal_video_only_audio_subtitle" translatable="false">Uses much less data. The same as Audio in the player</string>
+    <string name="personal_video_float" translatable="false">Small window over other apps</string>
+    <string name="personal_video_float_subtitle" translatable="false">A video goes on playing there when you leave the app</string>
+    <string name="personal_video_video" translatable="false">Video</string>
+    <string name="personal_video_audio" translatable="false">Audio</string>
+    <string name="personal_video_back" translatable="false">Back 10 seconds</string>
+    <string name="personal_video_ahead" translatable="false">Ahead 10 seconds</string>
+    <string name="personal_video_chapters" translatable="false">Chapters</string>
+    <string name="personal_video_window" translatable="false">Small window over other apps</string>
+    <string name="personal_video_apart" translatable="false">Not music</string>
+    <string name="personal_video_apart_subtitle" translatable="false">Stays out of your mixes, top songs and suggestions</string>
+    <string name="personal_search_for" translatable="false">Songs, artists, videos</string>
+    <string name="personal_show_more" translatable="false">Show more</string>
+    <string name="personal_fine" translatable="false">Fine-tune</string>
+    <string name="personal_fine_less" translatable="false">Fewer choices</string>
+    <string name="personal_request_failed" translatable="false">YouTube couldn\'t open this. Try again in a moment.</string>
 </resources>

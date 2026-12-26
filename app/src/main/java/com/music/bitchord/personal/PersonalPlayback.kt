@@ -11,6 +11,8 @@ import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.playback.SleepTimer
 import com.music.bitchord.playback.toSong
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -33,6 +35,7 @@ class PersonalPlayback(
 ) {
     private var endMessage: PlayerMessage? = null
     private var stepped = 0
+    private var clipClock: Job? = null
 
     fun start() {
         scope.launch {
@@ -59,15 +62,34 @@ class PersonalPlayback(
     fun onTrack(item: MediaItem?, reason: Int, alreadyAudible: Boolean): Boolean {
         val player = session() ?: return false
         if (stepOver(player, item, reason)) return true
-        if (item != null && player.playWhenReady && !inParty()) DjVoice.onSong(item.toSong())
+        if (item != null && player.playWhenReady && !inParty() && !Clips.has(item.mediaId)) DjVoice.onSong(item.toSong())
         if (!alreadyAudible) {
             applySpeed(player)
-            val start = BookmarkJump.take(item?.mediaId) ?: Personal.note(item?.mediaId)?.startMs ?: 0L
+            val start = BookmarkJump.take(item?.mediaId)
+                ?: Personal.note(item?.mediaId)?.startMs?.takeIf { it > 0L }
+                ?: Clips.resumeAt(item?.mediaId)
+                ?: 0L
             // Only from the top: a queue restored half way through a song stays there.
             if (start > 0L && player.currentPosition < FROM_THE_TOP_MS && !inParty()) player.seekTo(start)
         }
         armEnd(player)
+        followClip(item?.mediaId)
         return false
+    }
+
+    /** Notes now and then how far a clip has come, to go on from there another day. */
+    private fun followClip(id: String?) {
+        clipClock?.cancel()
+        clipClock = null
+        if (id == null || !Clips.has(id)) return
+        clipClock = scope.launch {
+            while (true) {
+                delay(CLIP_CLOCK_MS)
+                val player = session() ?: break
+                if (player.currentMediaItem?.mediaId != id) break
+                if (player.isPlaying) Clips.mark(id, player.currentPosition, player.duration)
+            }
+        }
     }
 
     /**
@@ -126,5 +148,6 @@ class PersonalPlayback(
     private companion object {
         const val FROM_THE_TOP_MS = 1_500L
         const val MAX_STEPS = 25
+        const val CLIP_CLOCK_MS = 10_000L
     }
 }

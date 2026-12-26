@@ -102,7 +102,10 @@ object PersonalStores {
 
     val downloads = PersonalStore("downloads", SmartDownloadLog.serializer(), SmartDownloadLog())
 
-    private val all = listOf(songBook, folders, smart, prefs, releases, downloads)
+    val clips = PersonalStore("clips", ClipBook.serializer(), ClipBook())
+    val clipMarks = PersonalStore("clipmarks", ClipMarks.serializer(), ClipMarks())
+
+    private val all = listOf(songBook, folders, smart, prefs, releases, downloads, clips, clipMarks)
 
     fun init(context: Context) {
         app = context.applicationContext

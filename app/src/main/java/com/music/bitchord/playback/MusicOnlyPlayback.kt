@@ -14,10 +14,15 @@ import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.personal.Clips
+import com.music.bitchord.personal.Personal
+import com.music.bitchord.personal.PersonalStores
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -79,7 +84,8 @@ object MusicOnlyPlayback {
     private var decisions by mutableIntStateOf(0)
 
     /** Emits whenever a video's picture verdict may have changed, for callers outside Compose. */
-    val pictureChanges: Flow<Unit> = combine(kept, settled) { _, _ -> }
+    val pictureChanges: Flow<Unit> =
+        combine(kept, settled, PersonalStores.prefs.state.map { it.videoAsAudio }.distinctUntilChanged()) { _, _, _ -> }
 
     private fun decide(change: () -> Unit) {
         change()
@@ -91,9 +97,15 @@ object MusicOnlyPlayback {
         AppSettings.preferMusicOnly.value && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
-    fun showsPicture(videoId: String): Boolean =
+    fun showsPicture(videoId: String): Boolean = offersPicture(videoId) && !Personal.prefs.videoAsAudio
+
+    /** Whether [videoId] could show its picture, whatever the player's Video / Audio switch is on. */
+    fun offersPicture(videoId: String): Boolean =
         // [decisions] is read only so that Compose re-asks when it moves.
-        decisions >= 0 && (!isActive() || videoId in kept.value || videoId in settled.value)
+        decisions >= 0 && (!isActive() || videoId in kept.value || videoId in settled.value || Clips.has(videoId))
+
+    /** The player's Video / Audio switch, which stands for every video from then on. */
+    fun hidePicture(hide: Boolean) = decide { Personal.editPrefs { it.copy(videoAsAudio = hide) } }
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {
@@ -102,7 +114,8 @@ object MusicOnlyPlayback {
         if (uri.getQueryParameter("m") != "1") return false
         if (uri.getQueryParameter(DIRECT_YOUTUBE_PARAMETER) == "1") return false
         val videoId = mediaIdIn(uri) ?: return false
-        return isActive() && videoId !in kept.value && videoId !in settled.value
+        // A talk has no version as a song to look for.
+        return isActive() && videoId !in kept.value && videoId !in settled.value && !Clips.has(videoId)
     }
 
     /** A download has no `bitchord` URI, so it is never converted: it is what's on the device. */

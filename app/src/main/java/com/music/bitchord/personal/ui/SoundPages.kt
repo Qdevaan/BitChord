@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -72,6 +73,7 @@ internal fun SoundPage(actions: PersonalActions, contentPadding: PaddingValues) 
     val speed by AppSettings.playbackSpeed.collectAsStateWithLifecycle()
     val device by PersonalSound.device.collectAsStateWithLifecycle()
     val output by AudioOutputStatus.current.collectAsStateWithLifecycle()
+    var fine by rememberSaveable { mutableStateOf(false) }
     PersonalList(contentPadding) {
         if (!output.dspAvailable) {
             item(key = "untouched") { Note(stringResource(R.string.personal_sound_untouched)) }
@@ -87,20 +89,23 @@ internal fun SoundPage(actions: PersonalActions, contentPadding: PaddingValues) 
                     AppSettings.setPlaybackSpeed(mood.speed)
                     Personal.editPrefs { it.copy(pitchSemitones = mood.pitch, reverb = mood.reverb) }
                 }
-                ValueSlider(
-                    stringResource(R.string.personal_song_speed), speed, 0.5f..2f, "%.2f×".format(Locale.ROOT, speed),
-                ) { AppSettings.setPlaybackSpeed((it * 20).roundToInt() / 20f) }
-                ValueSlider(
-                    stringResource(R.string.personal_sound_pitch), prefs.pitchSemitones, -12f..12f,
-                    if (prefs.pitchSemitones == 0f) {
-                        stringResource(R.string.personal_unchanged)
-                    } else {
-                        stringResource(R.string.personal_sound_semitones, "%+.1f".format(Locale.ROOT, prefs.pitchSemitones))
-                    },
-                ) { value -> Personal.editPrefs { it.copy(pitchSemitones = (value * 2).roundToInt() / 2f) } }
-                ValueSlider(
-                    stringResource(R.string.personal_sound_reverb), prefs.reverb, 0f..1f, percent(prefs.reverb),
-                ) { value -> Personal.editPrefs { it.copy(reverb = (value * 20).roundToInt() / 20f) } }
+                if (fine) {
+                    ValueSlider(
+                        stringResource(R.string.personal_song_speed), speed, 0.5f..2f, "%.2f×".format(Locale.ROOT, speed),
+                    ) { AppSettings.setPlaybackSpeed((it * 20).roundToInt() / 20f) }
+                    ValueSlider(
+                        stringResource(R.string.personal_sound_pitch), prefs.pitchSemitones, -12f..12f,
+                        if (prefs.pitchSemitones == 0f) {
+                            stringResource(R.string.personal_unchanged)
+                        } else {
+                            stringResource(R.string.personal_sound_semitones, "%+.1f".format(Locale.ROOT, prefs.pitchSemitones))
+                        },
+                    ) { value -> Personal.editPrefs { it.copy(pitchSemitones = (value * 2).roundToInt() / 2f) } }
+                    ValueSlider(
+                        stringResource(R.string.personal_sound_reverb), prefs.reverb, 0f..1f, percent(prefs.reverb),
+                    ) { value -> Personal.editPrefs { it.copy(reverb = (value * 20).roundToInt() / 20f) } }
+                }
+                FineTune(fine) { fine = it }
             }
         }
         item(key = "headphones") {
@@ -111,15 +116,17 @@ internal fun SoundPage(actions: PersonalActions, contentPadding: PaddingValues) 
                     SfIcons.Sliders,
                     value = prefs.curve,
                 ) { actions.open(AppRoute.Personal(PersonalPage.CURVES)) }
-                ValueSlider(
-                    stringResource(R.string.personal_sound_crossfeed), prefs.crossfeed, 0f..1f, percent(prefs.crossfeed),
-                ) { value -> Personal.editPrefs { it.copy(crossfeed = (value * 20).roundToInt() / 20f) } }
-                Note(stringResource(R.string.personal_sound_crossfeed_subtitle), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp))
-                ToggleRow(
-                    stringResource(R.string.personal_sound_mono),
-                    stringResource(R.string.personal_sound_mono_subtitle),
-                    prefs.mono,
-                ) { on -> Personal.editPrefs { it.copy(mono = on) } }
+                if (fine) {
+                    ValueSlider(
+                        stringResource(R.string.personal_sound_crossfeed), prefs.crossfeed, 0f..1f, percent(prefs.crossfeed),
+                    ) { value -> Personal.editPrefs { it.copy(crossfeed = (value * 20).roundToInt() / 20f) } }
+                    Note(stringResource(R.string.personal_sound_crossfeed_subtitle), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp))
+                    ToggleRow(
+                        stringResource(R.string.personal_sound_mono),
+                        stringResource(R.string.personal_sound_mono_subtitle),
+                        prefs.mono,
+                    ) { on -> Personal.editPrefs { it.copy(mono = on) } }
+                }
             }
         }
         item(key = "more") {
@@ -130,7 +137,7 @@ internal fun SoundPage(actions: PersonalActions, contentPadding: PaddingValues) 
                 }
             }
         }
-        item(key = "device") {
+        if (fine || device != null || prefs.devices.isNotEmpty()) item(key = "device") {
             Card(stringResource(R.string.personal_sound_devices)) {
                 device?.let { name ->
                     ToggleRow(

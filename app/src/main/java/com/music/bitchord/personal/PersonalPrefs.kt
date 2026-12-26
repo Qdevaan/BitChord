@@ -32,7 +32,11 @@ data class PersonalPrefs(
     /** The sleep and focus sounds, by name, 0 to 1 each. */
     val relax: Map<String, Float> = emptyMap(),
     /** The pages at the front of the You tab, by the names they have there. */
-    val youTiles: List<String> = listOf("MIX", "LISTS", "SOUND", "DRIVE", "ALARM", "HISTORY"),
+    val youTiles: List<String> = listOf("HISTORY", "SOUND", "ALARM", "DRIVE"),
+    /** Videos are only heard, with the cover in the picture's place. */
+    val videoAsAudio: Boolean = false,
+    /** A video that is playing goes on in a small window when the app is left. */
+    val floatVideo: Boolean = true,
 ) {
     val tuning: SoundTuning
         get() = SoundTuning(curves.firstOrNull { it.name == curve }, mono, crossfeed, reverb)

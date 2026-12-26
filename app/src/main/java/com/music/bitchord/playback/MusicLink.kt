@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** What an intent from outside the app turned out to be asking for. */
 sealed interface LinkRequest {
     /** A song, by video id — `watch?v=`, a `youtu.be` short link, a Short. */
-    data class Track(val videoId: String) : LinkRequest
+    data class Track(val videoId: String, /** From youtube.com itself, so perhaps no music. */ val plain: Boolean = false) : LinkRequest
 
     /** An album, playlist or artist page, by browse id. */
     data class Page(val browseId: String) : LinkRequest
@@ -120,21 +120,22 @@ object MusicLink {
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
         val segments = uri.pathSegments.orEmpty()
         if (host == "youtu.be") {
-            return segments.firstOrNull()?.let(::track)
+            return segments.firstOrNull()?.let { track(it, plain = true) }
         }
         if (host != "youtube.com" && host != "music.youtube.com" && host != "m.youtube.com") {
             return null
         }
+        val plain = host != "music.youtube.com"
         val list = uri.getQueryParameter("list")?.trim().orEmpty()
         return when (segments.firstOrNull()) {
             // A watch link often carries the playlist it was opened from as
             // well. The video is what was tapped, so it wins; the list only
             // stands in when the link names no video at all, which is how YT
             // Music writes "play this album" links.
-            "watch" -> uri.getQueryParameter("v")?.let(::track) ?: playlist(list)
+            "watch" -> uri.getQueryParameter("v")?.let { track(it, plain) } ?: playlist(list)
             "playlist" -> playlist(list)
             // A Short and an embed are both a bare id in the path.
-            "shorts", "embed", "v" -> segments.getOrNull(1)?.let(::track)
+            "shorts", "embed", "v", "live" -> segments.getOrNull(1)?.let { track(it, plain) }
             // `channel/UC…` is an artist; `browse/MPREb…` is a release. Both
             // are browse ids already, so neither needs rewriting.
             "channel", "browse" -> segments.getOrNull(1)?.takeIf { it.isNotBlank() }
@@ -148,8 +149,8 @@ object MusicLink {
         }
     }
 
-    private fun track(videoId: String): LinkRequest.Track? =
-        videoId.trim().takeIf { it.isNotEmpty() }?.let(LinkRequest::Track)
+    private fun track(videoId: String, plain: Boolean): LinkRequest.Track? =
+        videoId.trim().takeIf { it.isNotEmpty() }?.let { LinkRequest.Track(it, plain) }
 
     /**
      * A playlist id as the browse id its page is fetched under.

@@ -3,7 +3,8 @@
 # slower than the previous version.
 #
 # Usage: check_on_phone.sh <apk> [apk of the previous version]
-# PART says what to do: "speed" measures, "pages" opens every page and saves a picture of it.
+# PART says what to do: "speed" measures, "pages" opens every page and saves a picture of it, "videos" does so for the
+# pages about YouTube's videos.
 # Writes screenshots, logs and results.md to $OUT (default: phone).
 set -euo pipefail
 
@@ -184,54 +185,108 @@ count_failures() {
   grep -cE "ANR in $PKG|Process: $PKG[, ]" "$OUT/$1.log" || true
 }
 
-# Taps what has this text or description
+# Taps what has this text or description, or holds it for so many ms
 tap_text() {
-  local bounds
+  local bounds hold="${2:-}"
   adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || return 1
   bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 |
     grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ')
   [ -n "$bounds" ] || return 1
   # shellcheck disable=SC2086
   set -- $bounds
-  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+  local x=$((($1 + $3) / 2)) y=$((($2 + $4) / 2))
+  if [ -n "$hold" ]; then adb shell input swipe "$x" "$y" "$x" "$y" "$hold"; else adb shell input tap "$x" "$y"; fi
 }
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 
+# Fails if the page that is open lacks this text, or shows a server's answer as it came
+expect() {
+  local page tries
+  for tries in 1 2 3; do
+    adb shell rm -f /data/local/tmp/ui.xml
+    adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+    page=$(run_on_phone 'cat /data/local/tmp/ui.xml 2>/dev/null' || true)
+    if grep -qE 'Client request|INVALID_ARGUMENT' <<< "$page"; then break; fi
+    if grep -qE "(text|content-desc)=\"[^\"]*($2)" <<< "$page"; then return; fi
+    sleep 3
+  done
+  echo "$1: no \"$2\" there" | tee -a "$OUT/wrong-pages.txt"
+}
+
+open_page() { adb shell am start -a com.music.bitchord.personal.SHORTCUT --es does PAGE --es id "$1" -n "$ACTIVITY" > /dev/null; }
+back() { adb shell input keyevent BACK; sleep 2; }
+
 take_screenshots() {
-  local screen
+  local screen row
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
   sleep 15
   shot 0-start
-  adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
-  run_on_phone 'cat /data/local/tmp/ui.xml' > "$OUT/0-start.xml" || true
+  expect Home 'Keep listening|Playing now'
   adb shell input swipe 540 1900 540 700 300
   sleep 2
   shot home-scrolled
-  for screen in Discover 'Mixes for you' Library You Settings; do
+  for _ in 1 2 3 4 5; do adb shell input swipe 540 1900 540 500 200; done
+  sleep 2
+  shot home-end
+  tap_text Search && sleep 6
+  shot Search
+  expect Search 'Songs, artists, videos'
+  if tap_text 'Songs, artists, videos'; then
+    sleep 4
+    shot Search-field
+    # The first takes the keyboard away
+    back
+    tap_text Search || back
+    sleep 1
+  fi
+  if tap_text 'Mixes for you'; then
+    sleep 5
+    shot Mixes-for-you
+    back
+  fi
+  tap_text Library && sleep 6
+  shot Library
+  # By their rows, as a finger opens them
+  while IFS='|' read -r -u 3 screen row; do
     if tap_text "$screen"; then
-      sleep 6
-      shot "${screen// /-}"
+      sleep 5
+      shot "Library-${screen// /-}"
+      expect "$screen" "$row"
+      if [ "$screen" = 'All songs' ]; then
+        tap_text tone 900 || true
+        sleep 2
+        shot song-menu
+        if tap_text More; then
+          sleep 2
+          shot song-menu-more
+        fi
+        back
+      fi
+      expect_library
+    else
+      echo "Library: no row $screen" | tee -a "$OUT/wrong-pages.txt"
     fi
-    if [ "$screen" = You ] && tap_text 'Show every page'; then
-      sleep 2
-      shot You-every-page
-      tap_text 'Show fewer' || true
-      sleep 2
-    fi
-  done
+  done 3<<< $'All songs|Find a song\nSmart playlists|On repeat\nLocal music|tone\nDownloads|Downloads'
+  tap_text Home && sleep 2
+  tap_text You && sleep 5
+  shot You
+  expect You 'Settings'
+  if tap_text More; then
+    sleep 2
+    adb shell input swipe 540 1700 540 900 300
+    sleep 2
+    shot You-more
+    tap_text Less || true
+    sleep 2
+  fi
+  tap_text Settings && sleep 5
+  shot Settings
   adb shell input swipe 540 1900 540 700 300
   sleep 2
   shot Settings-scrolled
-  adb shell input keyevent BACK
-  sleep 2
-  if tap_text Search; then
-    sleep 4
-    shot Search
-    adb shell input keyevent BACK
-    sleep 1
-  fi
+  back
   # A real song, from the link that YouTube Music shares. Whether it plays depends on YouTube letting this computer in.
   adb shell am start -a android.intent.action.VIEW -d 'https://music.youtube.com/watch?v=dQw4w9WgXcQ' -n "$ACTIVITY" > /dev/null
   sleep 20
@@ -252,19 +307,90 @@ take_screenshots() {
   shot player-swiped-up
   adb shell dumpsys media_session > "$OUT/media-session.txt" || true
   # The personal pages, by the way the app icon's shortcuts open them
-  adb shell input keyevent BACK
-  for screen in SONGS LISTS MIX RELEASES TASTE KEEP IMPORT GOALS SOUND CURVES VISUALIZER DRIVE ALARM RELAX QUIZ; do
-    adb shell am start -a com.music.bitchord.personal.SHORTCUT --es does PAGE --es id "$screen" -n "$ACTIVITY" > /dev/null
+  back
+  for screen in MIX RELEASES TASTE KEEP IMPORT GOALS SOUND CURVES VISUALIZER DRIVE ALARM RELAX QUIZ; do
+    open_page "$screen"
     sleep 5
     shot "page-$screen"
   done
   adb logcat -d > "$OUT/screens.log"
 }
 
+# Back to the Library, however many menus and keyboards are over it
+expect_library() {
+  local page
+  for _ in 1 2 3; do
+    back
+    adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+    page=$(run_on_phone 'cat /data/local/tmp/ui.xml' || true)
+    if grep -q 'text="Smart playlists"' <<< "$page" && grep -q 'text="Local music"' <<< "$page"; then return; fi
+  done
+}
+
+# Whether videos are found and play depends on YouTube letting this computer in, so what is on these pages is only
+# looked at in the pictures; crashes count.
+take_video_screenshots() {
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 10
+  adb shell "am start -a com.music.bitchord.personal.SHORTCUT --es does VIDEOS --es id 'history of rome podcast' -n $ACTIVITY" > /dev/null
+  sleep 10
+  shot v-search
+  adb shell input swipe 540 1800 540 600 300
+  sleep 4
+  shot v-search-scrolled
+  open_page CHANNEL:UCsXVk37bltHxD1rDPwtNM8Q
+  sleep 8
+  if tap_text Follow; then sleep 2; fi
+  shot v-channel
+  open_page VIDEOS
+  sleep 6
+  shot v-page
+  adb shell am start -a android.intent.action.VIEW -d 'https://www.youtube.com/watch?v=HeQX2HjkcNo' -n "$ACTIVITY" > /dev/null
+  sleep 25
+  shot v-player
+  # The texts can't be read while the picture moves
+  adb shell input keyevent MEDIA_PAUSE
+  sleep 2
+  if tap_text Chapters; then
+    sleep 4
+    shot v-chapters
+    back
+  fi
+  if tap_text Audio; then
+    sleep 3
+    shot v-audio
+    tap_text Video || true
+    sleep 2
+  fi
+  adb shell input keyevent MEDIA_PLAY
+  sleep 8
+  shot v-player-again
+  adb shell dumpsys media_session > "$OUT/media-session.txt" || true
+  adb shell input keyevent HOME
+  sleep 4
+  shot v-window
+  adb shell am start -n "$ACTIVITY" > /dev/null
+  sleep 4
+  shot v-back-in-the-app
+  back
+  tap_text Search || true
+  sleep 5
+  shot v-new-videos
+  # Started again, a long video goes on where it was left
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 8
+  open_page VIDEOS
+  sleep 6
+  shot v-page-later
+  adb logcat -d > "$OUT/screens.log"
+}
+
 start_phone
 make_song
 
-if [ "$PART" = pages ]; then
+if [ "$PART" != speed ]; then
   adb install "$apk" > /dev/null
   put_data
   # Something that was played before, as on a phone in use
@@ -272,12 +398,17 @@ if [ "$PART" = pages ]; then
   sleep 8
   adb shell am start -a android.intent.action.VIEW -d "$SONG" -t audio/x-wav -n "$ACTIVITY" > /dev/null
   sleep 10
-  take_screenshots
+  if [ "$PART" = videos ]; then take_video_screenshots; else take_screenshots; fi
   crashes=$(count_failures screens)
   echo "Crashes and freezes while opening every page: $crashes" | tee "$OUT/pages.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
   if [ "$crashes" -gt 0 ]; then
     echo "::error::The app crashed or froze on the emulated phone"
     grep -hE -A 25 "ANR in $PKG|FATAL EXCEPTION" "$OUT/screens.log" | head -80
+    exit 1
+  fi
+  if [ -s "$OUT/wrong-pages.txt" ]; then
+    echo "::error::A page didn't show what it is for"
+    cat "$OUT/wrong-pages.txt"
     exit 1
   fi
   exit 0

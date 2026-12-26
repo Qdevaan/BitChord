@@ -99,7 +99,7 @@ object Innertube {
     private const val WEB_REMIX_CLIENT_ID = "67"
 
     /**
-     * The plain youtube.com client, for [webNext] only. Kept in step with the
+     * The plain youtube.com client, for [web] only. Kept in step with the
      * WEB entry in [PlayerClient]; `next` is lenient about an old version.
      */
     private const val WEB_CLIENT_VERSION = "2.20260708.00.00"
@@ -677,8 +677,42 @@ object Innertube {
      * two, because a miss here only costs a clip starting at a guessed point,
      * and the answer is around half a megabyte.
      */
-    suspend fun webNext(videoId: String): JsonObject = withRetry(attempts = 2) {
-        client.post("$YOUTUBE_ORIGIN/youtubei/v1/next") {
+    suspend fun webNext(videoId: String): JsonObject = web("next") { put("videoId", videoId) }
+
+    /**
+     * youtube.com's own search, which finds what the music catalogue leaves
+     * out: talks, podcasts, films. [continuation] asks for the next page of an
+     * earlier answer. Anonymous, as [webNext] is, and always in English, since
+     * the answer's "3 days ago" is read and not only shown.
+     */
+    suspend fun webSearch(query: String, params: String? = null, continuation: String? = null): JsonObject =
+        web("search", language = "en") {
+            if (continuation != null) {
+                put("continuation", continuation)
+            } else {
+                put("query", query)
+                params?.let { put("params", it) }
+            }
+        }
+
+    /** A channel's or playlist's page on youtube.com, asked as [webSearch] is. */
+    suspend fun webBrowse(browseId: String, params: String? = null, continuation: String? = null): JsonObject =
+        web("browse", language = "en") {
+            if (continuation != null) {
+                put("continuation", continuation)
+            } else {
+                put("browseId", browseId)
+                params?.let { put("params", it) }
+            }
+        }
+
+    /** One request as the plain youtube.com client, with no account behind it. */
+    private suspend fun web(
+        endpoint: String,
+        language: String = currentLanguage,
+        body: JsonObjectBuilder.() -> Unit,
+    ): JsonObject = withRetry(attempts = 2) {
+        client.post("$YOUTUBE_ORIGIN/youtubei/v1/$endpoint") {
             contentType(ContentType.Application.Json)
             parameter("prettyPrint", "false")
             header("User-Agent", WEB_USER_AGENT)
@@ -686,18 +720,18 @@ object Innertube {
             header("Referer", "$YOUTUBE_ORIGIN/")
             header("X-YouTube-Client-Name", WEB_CLIENT_ID)
             header("X-YouTube-Client-Version", WEB_CLIENT_VERSION)
-            header("Accept-Language", acceptLanguageHeader)
+            header("Accept-Language", if (language == currentLanguage) acceptLanguageHeader else language)
             setBody(
                 buildJsonObject {
                     putJsonObject("context") {
                         putJsonObject("client") {
                             put("clientName", "WEB")
                             put("clientVersion", WEB_CLIENT_VERSION)
-                            put("hl", currentLanguage)
+                            put("hl", language)
                             put("gl", currentRegion)
                         }
                     }
-                    put("videoId", videoId)
+                    body()
                 },
             )
         }.body<JsonObject>()

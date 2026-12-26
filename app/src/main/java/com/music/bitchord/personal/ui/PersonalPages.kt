@@ -29,6 +29,9 @@ enum class PersonalPage(@StringRes val title: Int) {
     SELECT(R.string.personal_select),
     IMPORT(R.string.personal_import),
     KEEP(R.string.personal_keep),
+    VIDEOS(R.string.personal_video_page),
+    /** A channel of YouTube or a playlist, by its id. */
+    CHANNEL(R.string.personal_video_videos),
 }
 
 /** The playlists of the Library, for the pages that arrange them. */
@@ -69,5 +72,7 @@ fun PersonalPageHost(
         PersonalPage.SELECT -> SelectPage(arg.orEmpty(), actions, contentPadding)
         PersonalPage.IMPORT -> ImportPage(actions, contentPadding)
         PersonalPage.KEEP -> KeepPage(actions, contentPadding)
+        PersonalPage.VIDEOS -> VideosPage(actions, contentPadding)
+        PersonalPage.CHANNEL -> ChannelPage(arg.orEmpty(), actions, contentPadding)
     }
 }

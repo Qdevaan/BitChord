@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.theme.onAccent
 
@@ -181,6 +183,14 @@ internal fun LinkRow(
         }
     }
 }
+
+/** The last row of a card that keeps its sliders out of the way until they are wanted. */
+@Composable
+internal fun FineTune(open: Boolean, onChange: (Boolean) -> Unit) = LinkRow(
+    title = stringResource(if (open) R.string.personal_fine_less else R.string.personal_fine),
+    icon = SfIcons.Tune,
+    chevron = false,
+) { onChange(!open) }
 
 @Composable
 internal fun ToggleRow(

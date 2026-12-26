@@ -1,5 +1,7 @@
 package com.music.bitchord.ui
 
+import com.music.bitchord.personal.Clips
+import com.music.bitchord.personal.VideoSearch
 import com.music.bitchord.personal.PersonalStores
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.conflate
@@ -125,7 +127,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /** What the Search tab searches: YouTube Music, or the Local Music folder on this device. */
-enum class SearchSource { YOUTUBE, LIBRARY, ADDONS }
+enum class SearchSource { YOUTUBE, VIDEOS, LIBRARY, ADDONS }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -427,7 +429,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         album: String? = null,
         localUri: String? = null,
     ) {
-        val sources = if (AppSettings.syncedLyrics.value) {
+        // A talk has none, and would be given some song's of the same name.
+        val sources = if (AppSettings.syncedLyrics.value && !Clips.has(videoId)) {
             AppSettings.lyricsSources.value
         } else {
             emptySet()
@@ -2418,6 +2421,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * a blank placeholder.
      */
     fun searchFor(term: String) {
+        // These words are after music, wherever the page was looking last.
+        if (_searchSource.value == SearchSource.VIDEOS) _searchSource.value = SearchSource.YOUTUBE
         _query.value = term
         searchSubmitted = true
         _suggestions.value = emptyList()
@@ -2442,6 +2447,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _results.value = null
             addonSearchJob?.cancel()
             _addonResults.value = null
+            VideoSearch.clear()
             // The list is about to switch from search results to recent
             // searches (or the empty state) — without this it can keep
             // whatever scroll offset the results list was left at, landing
@@ -2453,6 +2459,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchSubmitted = false
         // The Library source answers from the device on every keystroke (see
         // [libraryResults]); YouTube's completions have nothing to add to it.
+        if (_searchSource.value == SearchSource.VIDEOS) VideoSearch.ask(newValue)
         if (_searchSource.value != SearchSource.YOUTUBE) return
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.
@@ -2471,6 +2478,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _typeaheadResults.value = emptyList()
         if (_searchSource.value == SearchSource.ADDONS) {
             runAddonSearch(q)
+            return
+        }
+        if (_searchSource.value == SearchSource.VIDEOS) {
+            VideoSearch.ask(q, submitted = true)
             return
         }
         runSearch(refresh = true)
@@ -2527,7 +2538,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _searchScrollReset.value += 1
         when (source) {
             SearchSource.LIBRARY -> loadLibrarySongs()
-            SearchSource.YOUTUBE -> submitSearch()
+            SearchSource.YOUTUBE, SearchSource.VIDEOS -> submitSearch()
             SearchSource.ADDONS -> if (_query.value.isNotBlank()) submitSearch()
         }
     }
@@ -4221,11 +4232,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             message?.contains("Unable to resolve", true) == true -> text(R.string.no_internet_connection)
         message?.contains("401") == true || message?.contains("403") == true ->
             text(R.string.youtube_request_rejected)
+        // The answer of a server, not meant for a reader.
+        isServerAnswer(message) -> text(R.string.personal_request_failed)
         else -> message ?: text(R.string.something_went_wrong)
     }
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
 }
+
+/** Whether [message] is what a failed request says of itself: its address, its code and all of its answer. */
+internal fun isServerAnswer(message: String?): Boolean = message != null && "://" in message && "Text: \"" in message
 
 /** Waits before each retry of a page's fill-in, as the service's own loader waits. */
 private val FILL_IN_RETRIES_MS = longArrayOf(2_000L, 5_000L, 15_000L)

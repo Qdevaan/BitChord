@@ -637,6 +637,30 @@ internal fun BestPartPill(
     }
 }
 
+/**
+ * The buttons at the foot of the sleeve: the best part's, and a video's own
+ * controls under it. [videos] is false for the sleeve a video's picture lies
+ * over, which leaves a video's buttons to the picture.
+ */
+@Composable
+internal fun SleeveButtons(
+    song: Song,
+    position: PlaybackPosition,
+    hazeState: HazeState?,
+    onSeek: (Long) -> Unit,
+    overlayOpen: () -> Boolean,
+    modifier: Modifier = Modifier,
+    videos: Boolean = true,
+) {
+    if (song.isVideo && !videos) return
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (!song.isVideo || !PlayerPlatform.host.isClip(song)) {
+            BestPartPill(song, position, hazeState, onSeek, overlayOpen = overlayOpen)
+        }
+        if (song.isVideo) PlayerPlatform.host.VideoControls(song, Modifier.padding(top = 8.dp))
+    }
+}
+
 /** Just short of the best part already counts as there, so the pill doesn't flash back on a late reading. */
 private const val AHEAD_SLACK_MS = 400L
 

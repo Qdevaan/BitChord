@@ -1,6 +1,7 @@
 package com.music.bitchord.personal.ui
 
 import com.music.bitchord.personal.BookmarkJump
+import com.music.bitchord.personal.Clips
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,6 +112,14 @@ internal fun SongSheet(song: Song, actions: PersonalActions, onDismiss: () -> Un
                 subtitle = stringResource(R.string.personal_untaught_subtitle),
                 checked = note.untaught,
             ) { on -> edit { it.copy(untaught = on) } }
+            if (song.isVideo) {
+                val clips by PersonalStores.clips.state.collectAsStateWithLifecycle()
+                ToggleRow(
+                    title = stringResource(R.string.personal_video_apart),
+                    subtitle = stringResource(R.string.personal_video_apart_subtitle),
+                    checked = song.videoId in clips.clips,
+                ) { on -> Clips.count(song, asMusic = !on) }
+            }
             val artists = remember(song) {
                 song.artists.map { it.name }.ifEmpty { listOf(song.artist) }.filter { it.isNotBlank() }.distinct()
             }

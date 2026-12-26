@@ -55,6 +55,7 @@ internal fun MixPage(actions: PersonalActions, contentPadding: PaddingValues) {
     var name by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
     var making by remember { mutableStateOf<Job?>(null) }
+    var fine by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val moods = stringArrayResource(R.array.personal_mix_moods).toList()
@@ -91,26 +92,29 @@ internal fun MixPage(actions: PersonalActions, contentPadding: PaddingValues) {
             item(key = "pick") {
                 Card(stringResource(R.string.personal_mix_or_pick)) {
                     Pills(moods, { it }, { it == mood }, Modifier.padding(16.dp)) { mood = if (mood == it) null else it }
-                    ValueSlider(
-                        title = stringResource(R.string.personal_mix_length),
-                        value = minutes,
-                        range = 15f..240f,
-                        steps = 14,
-                        label = length(minutes.roundToInt()),
-                    ) { minutes = it }
-                    ValueSlider(
-                        title = stringResource(R.string.personal_mix_familiar),
-                        value = familiar,
-                        range = 0f..1f,
-                        steps = 9,
-                        label = stringResource(
-                            when {
-                                familiar < 0.25f -> R.string.personal_mix_new
-                                familiar > 0.75f -> R.string.personal_mix_known
-                                else -> R.string.personal_mix_both
-                            },
-                        ),
-                    ) { familiar = it }
+                    if (fine) {
+                        ValueSlider(
+                            title = stringResource(R.string.personal_mix_length),
+                            value = minutes,
+                            range = 15f..240f,
+                            steps = 14,
+                            label = length(minutes.roundToInt()),
+                        ) { minutes = it }
+                        ValueSlider(
+                            title = stringResource(R.string.personal_mix_familiar),
+                            value = familiar,
+                            range = 0f..1f,
+                            steps = 9,
+                            label = stringResource(
+                                when {
+                                    familiar < 0.25f -> R.string.personal_mix_new
+                                    familiar > 0.75f -> R.string.personal_mix_known
+                                    else -> R.string.personal_mix_both
+                                },
+                            ),
+                        ) { familiar = it }
+                    }
+                    FineTune(fine) { fine = it }
                 }
             }
         }
@@ -127,7 +131,7 @@ internal fun MixPage(actions: PersonalActions, contentPadding: PaddingValues) {
                 CircularProgressIndicator(color = coverAccent())
             }
         }
-        item(key = "voice") {
+        if (fine) item(key = "voice") {
             val prefs by PersonalStores.prefs.state.collectAsStateWithLifecycle()
             Card {
                 ToggleRow(stringResource(R.string.personal_dj), stringResource(R.string.personal_dj_subtitle), prefs.djVoice) { on ->

@@ -34,7 +34,10 @@ internal fun PersonalRequests(actions: PersonalActions) {
         val asked = request ?: return@LaunchedEffect
         when (asked.does) {
             ShortcutDoes.SEARCH -> now.search("")
-            ShortcutDoes.PAGE -> PersonalPage.entries.firstOrNull { it.name == asked.id }?.let { now.open(AppRoute.Personal(it)) }
+            ShortcutDoes.VIDEOS -> now.searchVideos(asked.id)
+            ShortcutDoes.PAGE -> PersonalPage.entries.firstOrNull { it.name == asked.id.substringBefore(':') }?.let {
+                now.open(AppRoute.Personal(it, asked.id.substringAfter(':', "").ifEmpty { null }))
+            }
             ShortcutDoes.OPEN -> now.openList(asked.id, asked.title)
             ShortcutDoes.PLAY, ShortcutDoes.SHUFFLE -> {
                 // Left standing until there is something to play it on.

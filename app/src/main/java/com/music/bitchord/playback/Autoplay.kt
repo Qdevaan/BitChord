@@ -1,5 +1,6 @@
 package com.music.bitchord.playback
 
+import com.music.bitchord.personal.Clips
 import com.music.bitchord.personal.Personal
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.listentogether.ListenTogether
@@ -102,6 +103,8 @@ suspend fun loadAutoplayTracks(
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
 ): Result<List<Song>> {
+    // A talk makes no station.
+    if (Clips.has(seedSong.videoId)) return Result.success(emptyList())
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.

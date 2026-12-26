@@ -215,7 +215,14 @@ fun HomeScreen(
     greeting: String? = null,
     /** The caller's own first item, right under the heading. Not over a chip's feed. */
     lead: (@Composable () -> Unit)? = null,
+    /**
+     * The button that brings the rest of the rows, handed what to do. Set, only
+     * the first few rows show until it is tapped; not where the listener has
+     * arranged the rows, who has said which to show.
+     */
+    moreRows: (@Composable (show: () -> Unit) -> Unit)? = null,
 ) {
+    var everyRow by rememberSaveable { mutableStateOf(false) }
     // Read once: the season does not turn over while Home is on screen.
     val holiday = remember { isHolidaySeason() }
     // Each tap of the cap starts a fresh flurry.
@@ -230,6 +237,7 @@ fun HomeScreen(
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
     val speedDialOn by SpeedDialSetting.enabled.collectAsState()
     val chipFeed = selectedChip != null
+    val shortened = moreRows != null && !everyRow && !chipFeed && homeLayout.isDefault
     // Find Your Mood's order: shuffled anew on each launch and each pull to
     // refresh, held still while the page is scrolled or left and come back to.
     var moodSeed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
@@ -342,6 +350,8 @@ fun HomeScreen(
                         isPlaying = isPlaying,
                         // A chip's feed is YouTube's page, not the listener's Home.
                         speedDialGrid = speedDialOn && !chipFeed,
+                        atMost = if (shortened) FIRST_ROWS else Int.MAX_VALUE,
+                        more = { moreRows?.invoke { everyRow = true } },
                     )
                     if (loadingMore) feedMoreSkeleton()
                 }
@@ -355,7 +365,7 @@ fun HomeScreen(
     }
     }
 
-    if (onLoadMore != null && state is UiState.Success) {
+    if (onLoadMore != null && state is UiState.Success && !(shortened && state.data.size > FIRST_ROWS)) {
         val loadMore by rememberUpdatedState(onLoadMore)
         // Re-checked on every layout change, rather than on the rising edge of
         // "the tail is in view". A page that appends only a shelf or two leaves
@@ -462,6 +472,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     currentSong: Song?,
     isPlaying: Boolean,
     speedDialGrid: Boolean,
+    atMost: Int,
+    more: @Composable () -> Unit,
 ) {
     val speedDialKey = if (speedDialGrid) {
         shelves.firstOrNull { isSpeedDialSource(it.title) && it.items.isNotEmpty() }
@@ -488,7 +500,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     // reach the lazy list: two items with one key would crash on scroll.
     val shelfByKey = shelves.distinctBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
         .associateBy { HomeLayout.keyForShelf(it.title, RECENTS_TITLE) }
-    layout.arrange(natural).withSpeedDialLeading(speedDialKey, layout).forEach { section ->
+    val rows = layout.arrange(natural).withSpeedDialLeading(speedDialKey, layout)
+    rows.take(atMost).forEach { section ->
         when (section.key) {
             HomeLayout.TOP_PICKS -> when {
                 !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
@@ -543,7 +556,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
             }
         }
     }
+    if (rows.size > atMost) item(key = "more-rows") { more() }
 }
+
+/** How many rows Home shows before the rest is asked for. */
+private const val FIRST_ROWS = 5
 
 /**
  * Speed dial at the head of Home, unless the listener has placed its shelf.

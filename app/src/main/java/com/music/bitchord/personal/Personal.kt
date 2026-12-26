@@ -45,7 +45,7 @@ object Personal {
 
     /** Whether playing [song] may go into the listening history, here and on any service. */
     fun leavesTrace(song: Song?): Boolean =
-        !privateSession.value && note(song?.videoId)?.untaught != true
+        !privateSession.value && !Clips.has(song?.videoId) && note(song?.videoId)?.untaught != true
 
     /** The listener's speed for a track: the player's, times the song's own. */
     fun speedFor(id: String?): Float =

@@ -88,6 +88,16 @@ interface PlayerHost {
     /** Whether [videoId] shows its picture, rather than playing as audio by the listener's choice. */
     fun showsMusicVideoPicture(videoId: String): Boolean = true
 
+    /** Whether [song] is a video that isn't music — a talk, a film — and so has no best part. */
+    fun isClip(song: Song): Boolean = false
+
+    /**
+     * What a video is steered by, under its picture or its cover: watching it
+     * or only listening, first of all. Nothing where a platform has no such choice.
+     */
+    @Composable
+    fun VideoControls(song: Song, modifier: Modifier) = Unit
+
     /** The playing music video's width over its height. */
     val musicVideoAspect: StateFlow<Float> get() = DefaultVideoAspect
 

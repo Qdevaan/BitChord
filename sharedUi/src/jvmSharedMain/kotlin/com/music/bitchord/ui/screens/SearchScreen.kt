@@ -165,9 +165,9 @@ fun SearchScreen(
     /** Files on the device are a running order to play through, not a station seed. */
     onLibrarySongClick: (List<Song>, Int) -> Unit = onSongClick,
     /**
-     * The YouTube / Library switcher, full width at the head of the page. Up
-     * only while the field is empty: once something is typed the page is
-     * about the results, and the switcher would just push them down.
+     * The switcher between the sources, full width at the head of the page. Up
+     * except while words are being suggested, so what was looked for in one
+     * place can be looked for in the next.
      */
     sourceSwitcher: (@Composable () -> Unit)? = null,
 ) {
@@ -234,7 +234,7 @@ fun SearchScreen(
             }
             if (sourceSwitcher != null) {
                 AnimatedVisibility(
-                    visible = query.isEmpty(),
+                    visible = !suggesting,
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {

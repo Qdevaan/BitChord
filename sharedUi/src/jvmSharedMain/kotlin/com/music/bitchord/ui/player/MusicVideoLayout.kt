@@ -183,7 +183,9 @@ internal fun FullscreenVideoPlayer(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    PlayerPlatform.host.VideoControls(song, Modifier.padding(bottom = 6.dp))
                     scrubber()
                 }
             }

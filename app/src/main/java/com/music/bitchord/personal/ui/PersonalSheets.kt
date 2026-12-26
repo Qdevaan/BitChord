@@ -17,6 +17,7 @@ sealed interface PersonalSheetKind {
     /** A playlist or album; [canEdit] where its songs can be taken out. */
     data class AboutList(val browseId: String, val card: PlaylistCard, val isPlaylist: Boolean, val canEdit: Boolean) : PersonalSheetKind
     data class Credits(val song: Song) : PersonalSheetKind
+    data class Chapters(val song: Song) : PersonalSheetKind
     data class Folder(val browseId: String, val card: PlaylistCard) : PersonalSheetKind
     data class Duplicates(val browseId: String, val title: String) : PersonalSheetKind
     data class Rule(val rule: SmartRule?) : PersonalSheetKind
@@ -47,12 +48,16 @@ class PersonalActions(
     val player: () -> Player?,
     /** Plays a list from one of its songs, under a name for "Playing from". */
     val play: (songs: List<Song>, index: Int, from: String) -> Unit,
+    /** Plays videos from the first one, with the player up unless they are only to be heard. */
+    val watch: (songs: List<Song>, from: String) -> Unit,
     val openList: (browseId: String, title: String) -> Unit,
     val openAlbum: (browseId: String, title: String, artist: String, art: String?) -> Unit,
     val open: (AppRoute) -> Unit,
     val songMenu: (Song) -> Unit,
     /** Opens search, on these words if there are any. */
     val search: (words: String) -> Unit,
+    /** The same, in all of YouTube rather than its music. */
+    val searchVideos: (words: String) -> Unit,
     val playNext: (List<Song>) -> Unit,
     val queue: (List<Song>) -> Unit,
     /** Asks which playlists, as many as wanted. */
@@ -69,6 +74,7 @@ fun PersonalSheetHost(actions: PersonalActions) {
         is PersonalSheetKind.AboutSong -> SongSheet(sheet.song, actions, PersonalSheets::close)
         is PersonalSheetKind.AboutList -> ListSheet(sheet, actions, PersonalSheets::close)
         is PersonalSheetKind.Credits -> CreditsSheet(sheet.song, actions, PersonalSheets::close)
+        is PersonalSheetKind.Chapters -> ChaptersSheet(sheet.song, actions, PersonalSheets::close)
         is PersonalSheetKind.Folder -> FolderSheet(sheet.browseId, sheet.card, PersonalSheets::close)
         is PersonalSheetKind.Duplicates -> DuplicatesSheet(sheet.browseId, sheet.title, actions, PersonalSheets::close)
         is PersonalSheetKind.Rule -> RuleSheet(sheet.rule, actions, PersonalSheets::close)
