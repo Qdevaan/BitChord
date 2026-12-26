@@ -53,6 +53,8 @@ class PersonalActions(
     val openList: (browseId: String, title: String) -> Unit,
     val openAlbum: (browseId: String, title: String, artist: String, art: String?) -> Unit,
     val open: (AppRoute) -> Unit,
+    /** Takes the player down to its small self. */
+    val hidePlayer: () -> Unit,
     val songMenu: (Song) -> Unit,
     /** Opens search, on these words if there are any. */
     val search: (words: String) -> Unit,

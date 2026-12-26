@@ -1,6 +1,7 @@
 package com.music.bitchord
 
 import com.music.bitchord.personal.Clips
+import com.music.bitchord.personal.YouTubeSite
 import com.music.bitchord.ui.isServerAnswer
 import com.music.bitchord.personal.SmartPlaylists
 import com.music.bitchord.personal.ui.FloatingVideo
@@ -2157,7 +2158,9 @@ private fun BitChordApp(
             is LinkRequest.Track -> {
                 val clip = if (request.plain) Clips.fromLink(request.videoId) else null
                 val song = clip ?: YtMusicRepository.trackLinks(request.videoId).getOrNull()
-                if (clip != null) {
+                if (clip != null && YouTubeSite.watch(listOf(clip), session)) {
+                    dismissPlayer()
+                } else if (clip != null) {
                     playFrom(listOf(clip), 0, QueueSource(sharedLinkLabel, PlaybackSourceType.SHARED_LINK, clip.videoId))
                     if (!Personal.prefs.videoAsAudio) showNowPlaying = true
                 } else if (song == null) {
@@ -2622,9 +2625,12 @@ private fun BitChordApp(
         player = { controller },
         play = { songs, index, from -> playFrom(songs, index, QueueSource(from, PlaybackSourceType.BROWSE)) },
         watch = { songs, from ->
-            playFrom(songs, 0, QueueSource(from, PlaybackSourceType.BROWSE))
-            if (!Personal.prefs.videoAsAudio) showNowPlaying = true
+            if (!YouTubeSite.watch(songs, controller)) {
+                playFrom(songs, 0, QueueSource(from, PlaybackSourceType.BROWSE))
+                if (!Personal.prefs.videoAsAudio) showNowPlaying = true
+            }
         },
+        hidePlayer = dismissPlayer,
         // The player lies over every page, so it goes down for one that is opened.
         openList = { id, title ->
             dismissPlayer()

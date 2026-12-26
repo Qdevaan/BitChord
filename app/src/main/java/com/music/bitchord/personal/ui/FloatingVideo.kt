@@ -26,6 +26,7 @@ import coil3.compose.AsyncImage
 import com.music.bitchord.personal.Personal
 import com.music.bitchord.personal.PersonalStores
 import com.music.bitchord.personal.SongPreview
+import com.music.bitchord.personal.YouTubeSite
 import com.music.bitchord.ui.player.AndroidMusicVideo
 import com.music.bitchord.ui.player.MusicVideoEngine
 
@@ -46,19 +47,23 @@ object FloatingVideo {
 
     fun enter(activity: Activity) {
         // Switched off for the app in Android's settings, it is an error to ask.
-        runCatching { activity.enterPictureInPictureMode(params(MusicVideoEngine.aspect.value).build()) }
+        runCatching { activity.enterPictureInPictureMode(params(if (YouTubeSite.open.value != null) WIDE else MusicVideoEngine.aspect.value).build()) }
     }
 
     /** The app is being left. From Android 12 on the window opens by itself, see [arm]. */
     fun left(activity: Activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || !supported(activity)) return
-        if (Personal.prefs.floatVideo && MusicVideoEngine.playing.value && MusicVideoEngine.shownVideoId.value != null) enter(activity)
+        val shown = YouTubeSite.playing.value || (MusicVideoEngine.playing.value && MusicVideoEngine.shownVideoId.value != null)
+        if (Personal.prefs.floatVideo && shown) enter(activity)
     }
 
     internal fun arm(activity: Activity, ready: Boolean, aspect: Float) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !supported(activity)) return
         runCatching { activity.setPictureInPictureParams(params(aspect).setAutoEnterEnabled(ready).build()) }
     }
+
+    /** YouTube's page shows every video in a frame of this shape. */
+    internal const val WIDE = 16f / 9f
 
     private fun params(aspect: Float): PictureInPictureParams.Builder =
         // Android refuses a shape narrower or wider than these.
@@ -83,10 +88,14 @@ fun WithFloatingVideo(activity: Activity, width: Dp, height: Dp, app: @Composabl
     val playing by MusicVideoEngine.playing.collectAsStateWithLifecycle()
     val aspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
     val prefs by PersonalStores.prefs.state.collectAsStateWithLifecycle()
-    val ready = prefs.floatVideo && playing && shown != null
-    LaunchedEffect(ready, aspect) { FloatingVideo.arm(activity, ready, aspect) }
+    val site by YouTubeSite.open.collectAsStateWithLifecycle()
+    val sitePlays by YouTubeSite.playing.collectAsStateWithLifecycle()
+    val ready = prefs.floatVideo && if (site != null) sitePlays else playing && shown != null
+    val shape = if (site != null) FloatingVideo.WIDE else aspect
+    LaunchedEffect(ready, shape) { FloatingVideo.arm(activity, ready, shape) }
+    YouTubePageHost(activity, small, size.width, size.height, windowWidth = width)
 
-    if (!small) return
+    if (!small || site != null) return
     var video by remember { mutableStateOf(shown) }
     LaunchedEffect(shown) { shown?.let { video = it } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {

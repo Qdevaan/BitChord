@@ -75,6 +75,10 @@ object InnerTubeXResolver {
     @Volatile
     var debugLogging: Boolean = false
 
+    /** Told of a video each time YouTube turns one of the clients away for it. On a network thread. */
+    @Volatile
+    var onRefused: ((videoId: String) -> Unit)? = null
+
     private var prefs: ConfigStore? = null
     private var poTokens: TokenProvider? = null
     private var playerDir: File? = null

@@ -198,7 +198,7 @@ tap_text() {
   if [ -n "$hold" ]; then adb shell input swipe "$x" "$y" "$x" "$y" "$hold"; else adb shell input tap "$x" "$y"; fi
 }
 
-# Waits up to 45 seconds until the app plays. Says how far it got.
+# Waits up to 45 seconds until the app plays, in its own player or on YouTube's page. Says which.
 plays() {
   local state
   for _ in 1 2 3 4 5 6 7 8 9; do
@@ -206,6 +206,11 @@ plays() {
     state=$(run_on_phone 'dumpsys media_session' | grep -A 12 "package=$PKG" | grep -oE 'state=[A-Z]+\([0-9]\), position=[0-9]+' | head -1 || true)
     if grep -qE 'PLAYING\(3\), position=[1-9]' <<< "$state"; then
       echo "- $1: plays" | tee -a "$OUT/plays.md"
+      return
+    fi
+    # What the page plays is no session of the app's, but its sound is
+    if run_on_phone 'dumpsys audio' | grep -E "u/pid:$uid/" | grep -q 'state:started'; then
+      echo "- $1: plays on YouTube's page" | tee -a "$OUT/plays.md"
       return
     fi
   done
@@ -366,18 +371,32 @@ take_video_screenshots() {
   sleep 6
   shot v-page
   # A music video first: when not even that plays, YouTube doesn't let this computer in, and the app is not to blame
-  local music=0 video=0
+  local music=0 video=0 uid
+  uid=$(run_on_phone "stat -c %u $DATA")
   open_video music.youtube.com dQw4w9WgXcQ
   if plays 'A music video'; then music=1; fi
   for id in jNQXAC9IVRw aircAruvnKk HeQX2HjkcNo; do
     open_video www.youtube.com "$id"
-    if plays "The video $id"; then video=1; else shot "v-refused-$id"; fi
+    if plays "The video $id"; then video=1; shot "v-plays-$id"; else shot "v-refused-$id"; fi
   done
   if [ "$music" = 1 ] && [ "$video" = 0 ]; then
     echo 'Videos: none of them plays, but a song does' | tee -a "$OUT/wrong-pages.txt"
   fi
-  sleep 4
+  sleep 6
   shot v-player
+  run_on_phone 'dumpsys audio' | grep -E "u/pid:$uid/" > "$OUT/sounds.txt" || true
+  adb shell input keyevent HOME
+  sleep 5
+  shot v-window
+  adb shell am start -n "$ACTIVITY" > /dev/null
+  sleep 5
+  shot v-back-in-the-app
+  if grep -q "HeQX2HjkcNo: plays on YouTube's page" "$OUT/plays.md"; then
+    # The cross over the page. Its texts can't be read while the picture moves.
+    adb shell input tap 73 190
+    sleep 3
+    shot v-page-closed
+  fi
   # The texts can't be read while the picture moves
   adb shell input keyevent MEDIA_PAUSE
   sleep 2
@@ -392,16 +411,7 @@ take_video_screenshots() {
     tap_text Video || true
     sleep 2
   fi
-  adb shell input keyevent MEDIA_PLAY
-  sleep 8
-  shot v-player-again
   adb shell dumpsys media_session > "$OUT/media-session.txt" || true
-  adb shell input keyevent HOME
-  sleep 4
-  shot v-window
-  adb shell am start -n "$ACTIVITY" > /dev/null
-  sleep 4
-  shot v-back-in-the-app
   back
   tap_text Search || true
   sleep 5

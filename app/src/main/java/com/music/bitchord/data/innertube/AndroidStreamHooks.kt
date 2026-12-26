@@ -13,6 +13,7 @@ import com.music.bitchord.data.innertube.potoken.PoTokenGenerator
 import com.music.bitchord.data.innertube.potoken.PoTokenWebView
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sources.SourceResolver
+import com.music.bitchord.personal.YouTubeSite
 
 /**
  * The phone's answers to what the shared stream resolution asks of its
@@ -50,6 +51,7 @@ object AndroidStreamHooks {
         StreamResolver.maxKbps = { AppSettings.effectiveAudioQuality.maxKbps }
         StreamResolver.premiumAudio = { AppSettings.youtubePremiumAudio.value }
         InnerTubeXResolver.debugLogging = BuildConfig.DEBUG
+        InnerTubeXResolver.onRefused = YouTubeSite::onRefused
     }
 
     /** What `InnerTubeXResolver.init(context)` did when it lived in the app. */

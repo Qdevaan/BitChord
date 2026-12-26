@@ -2,6 +2,7 @@ package com.music.bitchord.playback
 
 import com.music.bitchord.personal.DjVoice
 import com.music.bitchord.personal.Clips
+import com.music.bitchord.personal.YouTubeSite
 import com.music.bitchord.personal.PersonalPlayback
 import com.music.bitchord.personal.SongPreview
 import com.music.bitchord.personal.Personal
@@ -5554,6 +5555,8 @@ class PlaybackService : MediaLibraryService() {
             error,
             about = mediaId,
         )
+        // What YouTube keeps to its own page goes on there.
+        if (audibleMediaId != mediaId && !AudioCache.isOffline() && YouTubeSite.takeOver(player)) return
         // A local file that is not there is the one failure retrying cannot
         // touch, and the only one where the fix is to stop asking for the file.
         //

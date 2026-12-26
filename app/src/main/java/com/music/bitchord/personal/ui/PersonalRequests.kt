@@ -16,6 +16,7 @@ import com.music.bitchord.personal.ShortcutDoes
 import com.music.bitchord.personal.Shortcuts
 import com.music.bitchord.personal.SmartDownloads
 import com.music.bitchord.personal.SongPreview
+import com.music.bitchord.personal.YouTubeSite
 import com.music.bitchord.ui.navigation.AppRoute
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -29,7 +30,10 @@ internal fun PersonalRequests(actions: PersonalActions) {
     val player = actions.player()
     val nothing = stringResource(R.string.personal_nothing_there)
 
+    val site by YouTubeSite.open.collectAsStateWithLifecycle()
+
     LaunchedEffect(player) { SongPreview.main = player }
+    LaunchedEffect(site != null) { if (site != null) now.hidePlayer() }
     LaunchedEffect(request, player) {
         val asked = request ?: return@LaunchedEffect
         when (asked.does) {

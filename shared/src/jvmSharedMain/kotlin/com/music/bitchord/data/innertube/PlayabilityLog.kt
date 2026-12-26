@@ -30,6 +30,7 @@ internal object PlayabilityLog {
                     .orEmpty()
                 describe(sent, response.peekBody(PEEK_BYTES).string())?.let { (videoId, line) ->
                     if (videoId != null) TrackLog.w(TAG, line, about = videoId) else TrackLog.w(TAG, line)
+                    videoId?.let { InnerTubeXResolver.onRefused?.invoke(it) }
                 }
             }
         }

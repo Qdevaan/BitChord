@@ -423,5 +423,6 @@
     <string name="personal_fine" translatable="false">Fine-tune</string>
     <string name="personal_fine_less" translatable="false">Fewer choices</string>
     <string name="personal_video_refused" translatable="false">YouTube wouldn\'t play this video. Try again later, or try another one.</string>
+    <string name="personal_video_site" translatable="false">Played by YouTube, while it is on screen</string>
     <string name="personal_request_failed" translatable="false">YouTube couldn\'t open this. Try again in a moment.</string>
 </resources>
