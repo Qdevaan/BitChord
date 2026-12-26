@@ -243,13 +243,13 @@ take_screenshots() {
   adb shell input swipe 540 700 540 1900 200
   adb shell input swipe 540 700 540 1900 200
   sleep 2
-  if tap_text '(Playing now|Keep listening)'; then
-    sleep 5
-    shot player
-    adb shell input swipe 540 1500 540 500 300
-    sleep 3
-    shot player-swiped-up
-  fi
+  # The texts can't be read while a video moves in the small player, so that is tapped by its place then
+  tap_text '(Playing now|Keep listening)' || adb shell input tap 450 2057
+  sleep 5
+  shot player
+  adb shell input swipe 540 1500 540 500 300
+  sleep 3
+  shot player-swiped-up
   adb shell dumpsys media_session > "$OUT/media-session.txt" || true
   # The personal pages, by the way the app icon's shortcuts open them
   adb shell input keyevent BACK
