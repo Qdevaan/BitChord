@@ -33,4 +33,17 @@
     <string name="personal_font_phone_subtitle" translatable="false">The font your phone uses</string>
     <string name="personal_pure_black" translatable="false">Black background</string>
     <string name="personal_pure_black_subtitle" translatable="false">In the dark theme. Saves some battery on OLED screens.</string>
+
+    <string name="personal_all_settings" translatable="false">All settings</string>
+    <string name="personal_all_settings_subtitle" translatable="false">Playback, player, lock screen, storage and more</string>
+    <string name="personal_player" translatable="false">Player and lyrics</string>
+    <string name="personal_on_the_player" translatable="false">On the player</string>
+    <string name="personal_bars" translatable="false">Bars and menus</string>
+    <string name="personal_bars_solid" translatable="false">Solid</string>
+    <string name="personal_bars_frosted" translatable="false">Frosted</string>
+    <string name="personal_bars_glass" translatable="false">Glass</string>
+    <string name="personal_bars_solid_subtitle" translatable="false">No blur. The fastest, and the easiest on the battery.</string>
+    <string name="personal_bars_frosted_subtitle" translatable="false">The page shows through, blurred.</string>
+    <string name="personal_bars_glass_subtitle" translatable="false">Bends the page behind it like real glass. Uses the most power.</string>
+    <string name="personal_clock_hidden" translatable="false">Hidden</string>
 </resources>

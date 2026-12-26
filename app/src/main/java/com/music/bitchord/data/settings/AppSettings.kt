@@ -556,6 +556,9 @@ object AppSettings {
     /** The lock screen player's clock: one compact line, or the large stacked clock. */
     val lockScreenLargeClock = MutableStateFlow(true)
 
+    /** No clock at all on the lock screen player, for a phone whose own shows over it. */
+    val lockScreenHideClock = MutableStateFlow(false)
+
     /** Play a track's Canvas or motion cover on the lock screen when it has one. */
     val lockScreenAnimatedArtwork = MutableStateFlow(true)
 
@@ -1326,6 +1329,7 @@ object AppSettings {
         lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
         lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
         lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenHideClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_HIDE_CLOCK, false)
         lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
         lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
@@ -1835,6 +1839,11 @@ object AppSettings {
     fun setLockScreenWhenPaused(value: Boolean) {
         lockScreenWhenPaused.value = value
         prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenHideClock(value: Boolean) {
+        lockScreenHideClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_HIDE_CLOCK, value).apply()
     }
 
     fun setLockScreenLargeClock(value: Boolean) {
@@ -2890,6 +2899,7 @@ object AppSettings {
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_PURE_BLACK = "pure_black"
+    private const val KEY_LOCK_SCREEN_HIDE_CLOCK = "lock_screen_hide_clock"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"

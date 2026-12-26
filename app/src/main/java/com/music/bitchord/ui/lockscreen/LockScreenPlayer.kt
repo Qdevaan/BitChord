@@ -809,6 +809,8 @@ private fun LockScreenChrome(
  */
 @Composable
 private fun LockScreenClock(large: Boolean, haze: HazeState?, modifier: Modifier = Modifier) {
+    val hidden by AppSettings.lockScreenHideClock.collectAsStateWithLifecycle()
+    if (hidden) return
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {

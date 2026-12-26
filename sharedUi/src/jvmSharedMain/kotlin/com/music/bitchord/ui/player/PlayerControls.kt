@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import com.music.bitchord.ui.theme.onAccent
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -667,7 +675,8 @@ internal fun TransportRow(
     compact: Boolean = false,
     animationsActive: Boolean = true,
 ) {
-    val playSize = if (compact) 58.dp else 74.dp
+    // Smaller than the disc it stands on, which is what makes the target large.
+    val playSize = if (compact) 40.dp else 50.dp
     val playTouch = if (compact) 76.dp else 92.dp
     val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -715,6 +724,7 @@ internal fun TransportRow(
                 contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
                 size = playSize,
                 touchSize = playTouch,
+                disc = coverAccent(),
                 onClick = onPlayPause,
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
                 playPauseMotion = playPauseMotion,
@@ -782,6 +792,45 @@ internal fun VolumeRow(
     }
 }
 
+/**
+ * A swipe up that starts on a third of this row does what the button in that
+ * third does, so the lyrics, the sound output and the queue can be thrown open
+ * without aiming. A swipe down is left alone: that closes the player.
+ */
+@Composable
+private fun Modifier.swipeUpFor(start: () -> Unit, middle: () -> Unit, end: () -> Unit): Modifier {
+    val currentStart by rememberUpdatedState(start)
+    val currentMiddle by rememberUpdatedState(middle)
+    val currentEnd by rememberUpdatedState(end)
+    val haptics = rememberHaptics()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return pointerInput(rtl) {
+        val enough = 28.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var travelled = 0f
+            val drag = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
+                if (over < 0f) {
+                    change.consume()
+                    travelled = over
+                }
+            } ?: return@awaitEachGesture
+            val finished = verticalDrag(drag.id) { change ->
+                travelled += change.positionChange().y
+                change.consume()
+            }
+            if (!finished || travelled > -enough) return@awaitEachGesture
+            haptics.play(Haptic.Expand)
+            val third = (down.position.x / size.width * 3).toInt().coerceIn(0, 2)
+            when (if (rtl) 2 - third else third) {
+                0 -> currentStart()
+                1 -> currentMiddle()
+                else -> currentEnd()
+            }
+        }
+    }
+}
+
 /** Lyrics, output (and party when shown), and queue in every player pane. */
 @Composable
 internal fun PlayerActionRow(
@@ -803,7 +852,11 @@ internal fun PlayerActionRow(
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
     val compact = !showPartyButton && !inParty
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .swipeUpFor(start = onToggleLyrics, middle = onOpenOutput, end = onToggleQueue),
+    ) {
         // Keep the original output/party spacing and the closer inset for a
         // lone output glyph. Only party visibility changes the spacing now.
         val edgeInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(3)) / 4).coerceAtLeast(0.dp)
@@ -1337,6 +1390,8 @@ internal fun TransportGlyph(
     skipMotion: PlayerSkipMotion? = null,
     skipPrevious: Boolean = false,
     playPauseMotion: ExpandedPlayPauseMotion? = null,
+    /** Fills the touch box with a disc of this colour and draws the glyph on it. */
+    disc: Color? = null,
 ) {
     val haptics = rememberHaptics()
     val interactionSource = remember { MutableInteractionSource() }
@@ -1348,6 +1403,7 @@ internal fun TransportGlyph(
     Box(
         modifier = Modifier
             .size(touchSize)
+            .then(if (disc != null) Modifier.background(disc, CircleShape) else Modifier)
             .then(
                 if (skipMotion != null) Modifier.playerSkipPressCircle(
                     motion = skipMotion,
@@ -1393,7 +1449,7 @@ internal fun TransportGlyph(
                 playPainter = painterResource(Res.drawable.ic_player_play),
                 pausePainter = painterResource(Res.drawable.ic_player_pause),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = (disc?.let(::onAccent) ?: Color.White).copy(alpha = alpha),
                 modifier = Modifier.size(size),
             )
         } else {
@@ -1411,7 +1467,7 @@ internal fun TransportGlyph(
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
 internal val PLAYER_SKIP_ICON_SIZE = 53.dp
-private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
+private val PLAYER_SKIP_TOUCH_SIZE = 68.dp
 
 /** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
 private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
