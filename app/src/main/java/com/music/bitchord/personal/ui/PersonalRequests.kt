@@ -39,6 +39,7 @@ internal fun PersonalRequests(actions: PersonalActions) {
         when (asked.does) {
             ShortcutDoes.SEARCH -> now.search("")
             ShortcutDoes.VIDEOS -> now.searchVideos(asked.id)
+            ShortcutDoes.SITE -> YouTubeSite.open(asked.id, player)
             ShortcutDoes.PAGE -> PersonalPage.entries.firstOrNull { it.name == asked.id.substringBefore(':') }?.let {
                 now.open(AppRoute.Personal(it, asked.id.substringAfter(':', "").ifEmpty { null }))
             }

@@ -28,7 +28,7 @@ object AndroidStreamHooks {
         // logcat on debug builds only; a release build keeps the lines for Copy
         // Log and writes them nowhere else, unless asked to over a cable with
         // `adb shell setprop log.tag.BitChord DEBUG`.
-        if (BuildConfig.DEBUG || Log.isLoggable("BitChord", Log.DEBUG)) {
+        if (BuildConfig.DEBUG) {
             TrackLog.echo = { level, tag, message, error ->
                 when (level) {
                     'D' -> Log.d(tag, message, error)
@@ -37,6 +37,9 @@ object AndroidStreamHooks {
                     else -> Log.e(tag, message, error)
                 }
             }
+        } else if (Log.isLoggable("BitChord", Log.DEBUG)) {
+            // Not by Log, whose every call a release build leaves out
+            TrackLog.echo = { level, _, message, error -> println("BitChord $level: $message" + error?.let { " ($it)" }.orEmpty()) }
         }
         TrackLog.sourcesLine = {
             "sources: substitution=${SourceResolver.canSubstituteForYouTube()} " +

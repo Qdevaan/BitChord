@@ -17,7 +17,7 @@ import com.music.bitchord.R
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What a shortcut or a pin on the home screen asks for. */
-enum class ShortcutDoes { OPEN, PLAY, SHUFFLE, PAGE, SEARCH, VIDEOS }
+enum class ShortcutDoes { OPEN, PLAY, SHUFFLE, PAGE, SEARCH, VIDEOS, SITE }
 
 data class ShortcutRequest(val does: ShortcutDoes, val id: String, val title: String)
 

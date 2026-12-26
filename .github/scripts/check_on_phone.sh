@@ -209,7 +209,7 @@ plays() {
       return
     fi
     # What the page plays is no session of the app's, but its sound is
-    if run_on_phone 'dumpsys audio' | grep -E "u/pid:$uid/" | grep -q 'state:started'; then
+    if ! grep -qE 'PLAYING|BUFFERING' <<< "$state" && run_on_phone 'dumpsys audio' | grep -E "u/pid:$uid/" | grep -q 'state:started'; then
       echo "- $1: plays on YouTube's page" | tee -a "$OUT/plays.md"
       return
     fi
@@ -218,6 +218,12 @@ plays() {
   return 1
 }
 
+# Whether the page on screen is YouTube asking for a sign-in instead of playing
+turned_away() {
+  adb shell rm -f /data/local/tmp/ui.xml
+  adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+  run_on_phone 'cat /data/local/tmp/ui.xml 2>/dev/null' | grep -qiE 'not a bot'
+}
 # Pauses first, so what played before isn't taken for it
 open_video() { adb shell input keyevent MEDIA_PAUSE; adb shell am start -a android.intent.action.VIEW -d "https://$1/watch?v=$2" -n "$ACTIVITY" > /dev/null; }
 
@@ -352,7 +358,7 @@ expect_library() {
 }
 
 # Whether videos are found and play depends on YouTube letting this computer in, so what is on these pages is only
-# looked at in the pictures; crashes count, and so does a song that plays when no video does.
+# looked at in the pictures; crashes count, and so does a page of YouTube's that plays nothing when the app itself does.
 take_video_screenshots() {
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
@@ -371,32 +377,46 @@ take_video_screenshots() {
   sleep 6
   shot v-page
   # A music video first: when not even that plays, YouTube doesn't let this computer in, and the app is not to blame
-  local music=0 video=0 uid
+  local uid
   uid=$(run_on_phone "stat -c %u $DATA")
   open_video music.youtube.com dQw4w9WgXcQ
-  if plays 'A music video'; then music=1; fi
+  if plays 'A music video'; then
+    # YouTube's own page of it, which has to play what the app's player may
+    adb shell input keyevent MEDIA_PAUSE
+    adb shell am start -a com.music.bitchord.personal.SHORTCUT --es does SITE --es id dQw4w9WgXcQ -n "$ACTIVITY" > /dev/null
+    if ! plays "The same on YouTube's page"; then
+      if turned_away; then
+        echo "  YouTube asks this computer to prove it is no robot, so its page could not be tried" | tee -a "$OUT/plays.md"
+      else
+        echo "YouTube's page: plays nothing" | tee -a "$OUT/wrong-pages.txt"
+      fi
+    fi
+    shot v-site
+    adb shell input keyevent HOME
+    sleep 5
+    shot v-window
+    adb shell am start -n "$ACTIVITY" > /dev/null
+    sleep 5
+    shot v-back-in-the-app
+    # The cross over the page. Its texts can't be read while the picture moves.
+    adb shell input tap 58 168
+    sleep 3
+    shot v-site-closed
+  fi
   for id in jNQXAC9IVRw aircAruvnKk HeQX2HjkcNo; do
     open_video www.youtube.com "$id"
-    if plays "The video $id"; then video=1; shot "v-plays-$id"; else shot "v-refused-$id"; fi
+    if plays "The video $id"; then
+      shot "v-plays-$id"
+    else
+      # Then it is for YouTube to say why, on its own page
+      shot "v-refused-$id"
+      expect "The video $id" 'Played by YouTube'
+    fi
   done
-  if [ "$music" = 1 ] && [ "$video" = 0 ]; then
-    echo 'Videos: none of them plays, but a song does' | tee -a "$OUT/wrong-pages.txt"
-  fi
-  sleep 6
   shot v-player
-  run_on_phone 'dumpsys audio' | grep -E "u/pid:$uid/" > "$OUT/sounds.txt" || true
-  adb shell input keyevent HOME
-  sleep 5
-  shot v-window
-  adb shell am start -n "$ACTIVITY" > /dev/null
-  sleep 5
-  shot v-back-in-the-app
-  if grep -q "HeQX2HjkcNo: plays on YouTube's page" "$OUT/plays.md"; then
-    # The cross over the page. Its texts can't be read while the picture moves.
-    adb shell input tap 73 190
-    sleep 3
-    shot v-page-closed
-  fi
+  # Off YouTube's page, if that is where it plays
+  adb shell input tap 58 168
+  sleep 3
   # The texts can't be read while the picture moves
   adb shell input keyevent MEDIA_PAUSE
   sleep 2

@@ -59,17 +59,27 @@ object YouTubeSite {
 
     /**
      * One of YouTube's answers to the app's player was a refusal of [videoId].
-     * Signed out, two of them settle it. With an account the ones that count
+     * Signed out, two of them settle it, or one with nothing better soon after. With an account the ones that count
      * come last, so there the player is let to try them all: see [takeOver].
      */
     fun onRefused(videoId: String) {
         if (signedIn || !Clips.has(videoId)) return
-        if (refusals.merge(videoId, 1) { before, one -> before + one } != REFUSALS) return
-        refused = Refusal(SystemClock.elapsedRealtime(), signedIn = false)
-        main.post {
-            val player = SongPreview.main ?: return@post
-            if (player.currentMediaItem?.mediaId == videoId && player.playbackState != Player.STATE_READY && player.playWhenReady) takeOver(player)
+        when (refusals.merge(videoId, 1) { before, one -> before + one }) {
+            1 -> main.postDelayed({ giveUp(videoId) }, PATIENCE_MS)
+            REFUSALS -> main.post { giveUp(videoId) }
         }
+    }
+
+    private fun giveUp(videoId: String) {
+        val player = SongPreview.main ?: return
+        if (player.currentMediaItem?.mediaId == videoId && player.playbackState == Player.STATE_BUFFERING && player.playWhenReady) takeOver(player)
+    }
+
+    /** Opens YouTube's page of a video, whether or not the app could play it. */
+    fun open(videoId: String, player: Player?) {
+        if (!ID.matches(videoId)) return
+        player?.pause()
+        show(listOf(Song(videoId = videoId, title = "YouTube", artist = "", thumbnailUrl = null)))
     }
 
     /** Has YouTube's page play what [player] could not. False where that is no way out. */
@@ -112,6 +122,7 @@ object YouTubeSite {
 
     private val ID = Regex("[A-Za-z0-9_-]{11}")
     private const val REFUSALS = 2
+    private const val PATIENCE_MS = 4_000L
     private const val MOST_NEXT = 50
     private const val STAY_AWAY_MS = 60 * 60_000L
 }
