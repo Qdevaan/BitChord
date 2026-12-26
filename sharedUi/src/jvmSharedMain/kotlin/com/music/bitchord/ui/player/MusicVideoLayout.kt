@@ -108,8 +108,8 @@ internal fun FullscreenVideoPlayer(
                 indication = null,
             ) { controlsShown = !controlsShown },
     ) {
-        // Black with a spinner until the picture's first frame lands.
-        if (!rendered) VideoLoadingBackdrop(Modifier.fillMaxSize())
+        // The cover until the picture's first frame lands.
+        if (!rendered) VideoLoadingBackdrop(song.videoId, artRequest, Modifier.fillMaxSize())
         MusicVideoSurface(
             videoId = song.videoId,
             fit = true,
@@ -191,19 +191,38 @@ internal fun FullscreenVideoPlayer(
     }
 }
 
+/** How long a picture may take before the cover stands in for it without a spinner. */
+private const val VIDEO_PATIENCE_MS = 12_000L
+
 /**
- * What stands in for a music video until its first frame lands: black, with a
- * spinner, rather than the still artwork. Shared by the portrait card and the
- * fullscreen landscape player.
+ * What stands in for a music video until its first frame lands: the cover,
+ * with a spinner over it. YouTube has no picture to give for some videos, so
+ * the spinner goes after a while and leaves the cover, as for any other song;
+ * a picture that comes later still takes its place. Shared by the portrait
+ * card and the fullscreen landscape player.
  */
 @Composable
-internal fun VideoLoadingBackdrop(modifier: Modifier = Modifier) {
+internal fun VideoLoadingBackdrop(videoId: String, artRequest: ImageRequest, modifier: Modifier = Modifier) {
+    var waiting by remember(videoId) { mutableStateOf(true) }
+    LaunchedEffect(videoId) {
+        delay(VIDEO_PATIENCE_MS)
+        waiting = false
+    }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            color = Color.White,
-            strokeWidth = 3.dp,
-            modifier = Modifier.size(36.dp),
+        AsyncImage(
+            model = artRequest,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            alpha = if (waiting) 0.6f else 1f,
+            modifier = Modifier.fillMaxSize(),
         )
+        if (waiting) {
+            CircularProgressIndicator(
+                color = Color.White,
+                strokeWidth = 3.dp,
+                modifier = Modifier.size(36.dp),
+            )
+        }
     }
 }
 

@@ -2753,7 +2753,7 @@ fun NowPlayingScreen(
                                             }
                                             .background(Color.Black),
                                     ) {
-                                        if (!videoRendered) VideoLoadingBackdrop(Modifier.fillMaxSize())
+                                        if (!videoRendered) VideoLoadingBackdrop(song.videoId, art.request, Modifier.fillMaxSize())
                                         MusicVideoSurface(
                                             videoId = song.videoId,
                                             fit = !squareVideo,
@@ -4387,10 +4387,12 @@ fun NowPlayingScreen(
                                             translationX = swipeSettle.value * (1f - p())
                                         },
                                 ) {
-                                    // Black with a spinner under the picture until
-                                    // its first frame lands.
+                                    // The cover under the picture until its first
+                                    // frame lands.
                                     if (!videoRendered) {
                                         VideoLoadingBackdrop(
+                                            song.videoId,
+                                            art.request,
                                             Modifier
                                                 .fillMaxSize()
                                                 .clip(RoundedCornerShape(10.dp)),

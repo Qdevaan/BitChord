@@ -2611,12 +2611,20 @@ private fun BitChordApp(
     fun personalActions() = PersonalActions(
         player = { controller },
         play = { songs, index, from -> playFrom(songs, index, QueueSource(from, PlaybackSourceType.BROWSE)) },
+        // The player lies over every page, so it goes down for one that is opened.
         openList = { id, title ->
+            dismissPlayer()
             val otherwise = if (id.startsWith("local:")) BrowseType.OTHER else BrowseType.PLAYLIST
             viewModel.openDetail(id, title, type = viewModel.browseTypeOf(id, otherwise))
         },
-        openAlbum = { id, title, artist, art -> viewModel.openDetail(id, title, artist, art, BrowseType.ALBUM) },
-        open = { navigator.push(it) },
+        openAlbum = { id, title, artist, art ->
+            dismissPlayer()
+            viewModel.openDetail(id, title, artist, art, BrowseType.ALBUM)
+        },
+        open = { route ->
+            dismissPlayer()
+            navigator.push(route)
+        },
         songMenu = openSongMenu,
         search = { words ->
             dismissPlayer()
