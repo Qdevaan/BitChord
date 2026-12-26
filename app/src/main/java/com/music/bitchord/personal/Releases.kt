@@ -39,8 +39,8 @@ data class ReleaseShelf(
         return copy(artists = artists + (artistId to current))
     }
 
-    private companion object {
-        const val KEEP_MS = 60L * 86_400_000L
+    companion object {
+        private const val KEEP_MS = 60L * 86_400_000L
     }
 }
 

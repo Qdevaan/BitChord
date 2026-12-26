@@ -826,14 +826,6 @@ class PlaybackService : MediaLibraryService() {
      * Paired to the players through [activeFilter]'s role rather than tracked
      * as roles of their own: see [activeLoudness].
      */
-    /** Songs' own speed, start and end, the pitch, and the songs never to play. */
-    private val personalPlayback = PersonalPlayback(
-        scope = scope,
-        session = { player },
-        eachPlayer = { body -> eachPlayer(body) },
-        transitioning = { crossfade?.isTransitioning() == true },
-    )
-
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val karaokeA = KaraokeProcessor()
@@ -1042,6 +1034,14 @@ class PlaybackService : MediaLibraryService() {
     private var discordPresenceUp = false
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    /** Songs' own speed, start and end, the pitch, and the songs never to play. */
+    private val personalPlayback = PersonalPlayback(
+        scope = scope,
+        session = { player },
+        eachPlayer = { body -> eachPlayer(body) },
+        transitioning = { crossfade?.isTransitioning() == true },
+    )
 
     /** Canonical context owner for the active local bounded album/playlist. */
     private val boundedContextRegistry = ContextRegistry { snapshot ->

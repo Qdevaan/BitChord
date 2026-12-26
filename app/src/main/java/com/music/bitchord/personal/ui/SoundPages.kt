@@ -49,7 +49,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.log10
 import kotlin.math.log2
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** A way of playing everything: how fast, how high, and in how large a room. */
