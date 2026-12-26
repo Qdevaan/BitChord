@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -486,9 +487,9 @@ private fun FolderDivider(palette: ArtworkPalette) {
 /** Tinted behind a card that is part of the Downloads selection. */
 @Composable
 private fun selectionFill(selected: Boolean): Color =
-    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
+    if (selected) coverAccent().copy(alpha = 0.14f) else Color.Transparent
 
-private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val CARD_SHAPE = RoundedCornerShape(18.dp)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -796,7 +797,7 @@ private fun TrailingGlyph(selected: Boolean, palette: ArtworkPalette) {
     Icon(
         imageVector = if (selected) Icons.Rounded.CheckCircle else BitChordIcons.ChevronRight,
         contentDescription = if (selected) stringResource(R.string.selected) else null,
-        tint = if (selected) MaterialTheme.colorScheme.primary else palette.onBackgroundVariant,
+        tint = if (selected) coverAccent() else palette.onBackgroundVariant,
         modifier = Modifier.size(if (selected) 22.dp else 16.dp),
     )
 }
@@ -832,7 +833,7 @@ internal fun LocalFolderSelectionBar(
             Icon(
                 Icons.Rounded.Check,
                 contentDescription = stringResource(R.string.select_all),
-                tint = if (dark) Color.White else MaterialTheme.colorScheme.primary,
+                tint = if (dark) Color.White else coverAccent(),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -846,7 +847,7 @@ internal fun LocalFolderSelectionBar(
             SelectionAction(
                 icon = Icons.Rounded.FileUpload,
                 label = stringResource(R.string.upload_to_webdav),
-                color = MaterialTheme.colorScheme.primary,
+                color = coverAccent(),
                 enabled = count > 0,
                 onClick = { upload(chosen()) },
             )
@@ -855,7 +856,7 @@ internal fun LocalFolderSelectionBar(
             SelectionAction(
                 icon = Icons.Rounded.Download,
                 label = stringResource(R.string.download),
-                color = MaterialTheme.colorScheme.primary,
+                color = coverAccent(),
                 enabled = count > 0,
                 onClick = { download(chosen()) },
             )

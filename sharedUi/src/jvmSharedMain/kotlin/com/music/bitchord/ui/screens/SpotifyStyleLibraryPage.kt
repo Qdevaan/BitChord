@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -255,7 +256,7 @@ internal fun LibrarySearchField(
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(coverAccent()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 modifier = Modifier.fillMaxWidth(),
@@ -316,7 +317,7 @@ private fun LibrarySortViewRow(
                         text = {
                             Text(
                                 option.spotifyLabel(),
-                                color = if (option == sort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                color = if (option == sort) coverAccent() else MaterialTheme.colorScheme.onSurface,
                             )
                         },
                         onClick = {
@@ -419,7 +420,7 @@ private fun SpotifyLibraryRow(
                     Icon(
                         Icons.Rounded.PushPin,
                         contentDescription = stringResource(Res.string.pinned),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = coverAccent(),
                         modifier = Modifier.size(13.dp),
                     )
                     Spacer(Modifier.width(4.dp))

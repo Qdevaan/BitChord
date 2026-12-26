@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -636,7 +637,7 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
             if (refreshing) {
                 CircularProgressIndicator(
                     modifier = indicatorModifier,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = coverAccent(),
                     strokeWidth = 2.5.dp,
                     strokeCap = StrokeCap.Round,
                 )
@@ -646,7 +647,7 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
                     modifier = indicatorModifier.graphicsLayer {
                         rotationZ = currentFraction().coerceIn(0f, 2f) * 180f
                     },
-                    color = MaterialTheme.colorScheme.primary,
+                    color = coverAccent(),
                     trackColor = Color.Transparent,
                     strokeWidth = 2.5.dp,
                     strokeCap = StrokeCap.Round,

@@ -429,6 +429,22 @@ object ListeningStats {
         ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
     }
 
+    /** The last seven days and the current streak, every synced device's together. */
+    suspend fun week(): ListeningWeek = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        // A streak walks back a day at a time, so each month is read once however long it is.
+        val months = HashMap<YearMonth, Map<Int, Long>>()
+        listeningWeek(LocalDate.now()) { date ->
+            months.getOrPut(YearMonth.from(date)) {
+                HashMap<Int, Long>().also { days ->
+                    bucketsOf(YearMonth.from(date)).forEach { bucket ->
+                        bucket.days.forEach { (day, ms) -> days[day] = (days[day] ?: 0L) + ms }
+                    }
+                }
+            }[date.dayOfMonth] ?: 0L
+        }
+    }
+
     /** This device's copy of [month], then every other device's. See [summary]. */
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
         listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())

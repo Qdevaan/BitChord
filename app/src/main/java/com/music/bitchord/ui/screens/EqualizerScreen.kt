@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.icons.SfIcons
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -485,7 +486,7 @@ private fun ChoiceRow(
             Icon(
                 imageVector = SfIcons.Check,
                 contentDescription = stringResource(R.string.selected),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = coverAccent(),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -531,7 +532,7 @@ private fun BandSliders(
                     color = if (abs(value) < 0.05f) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
-                        MaterialTheme.colorScheme.primary
+                        coverAccent()
                     },
                     maxLines = 1,
                 )
@@ -564,7 +565,7 @@ private fun BandFader(
 ) {
     val haptics = rememberHaptics()
     val trackColor = MaterialTheme.colorScheme.outline
-    val fillColor = MaterialTheme.colorScheme.primary
+    val fillColor = coverAccent()
     val knobColor = MaterialTheme.colorScheme.background
     val range = EqLayout.MANUAL_RANGE_DB
     // See [TonePad]: the gesture block outlives the composition that made it.
@@ -699,7 +700,7 @@ private fun BalanceControl(
 ) {
     val haptics = rememberHaptics()
     val trackColor = MaterialTheme.colorScheme.outline
-    val fillColor = MaterialTheme.colorScheme.primary
+    val fillColor = coverAccent()
     val knobColor = MaterialTheme.colorScheme.background
     // See [TonePad]: the gesture block outlives the composition that made it.
     val latest by rememberUpdatedState(balance)

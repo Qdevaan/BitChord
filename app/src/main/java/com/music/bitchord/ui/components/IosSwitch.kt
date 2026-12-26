@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.lerp
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -82,8 +84,8 @@ fun IosSwitch(
     )
     val track by animateColorAsState(
         targetValue = when {
-            checked && dark -> Color(0xFF30D158)
-            checked -> Color(0xFF34C759)
+            // A step darker than the accent, so the white thumb stands out.
+            checked -> lerp(coverAccent(), Color.Black, if (dark) 0.28f else 0.05f)
             else -> Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.22f)
         },
         label = "iosSwitchTrack",

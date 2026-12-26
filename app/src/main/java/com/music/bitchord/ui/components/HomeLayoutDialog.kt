@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -358,7 +359,7 @@ private fun ReorderableHomeSectionList(
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = stringResource(R.string.enabled),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = coverAccent(),
                                 modifier = Modifier.size(19.dp),
                             )
                         }

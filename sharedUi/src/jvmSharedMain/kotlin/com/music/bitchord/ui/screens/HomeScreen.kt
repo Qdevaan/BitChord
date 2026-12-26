@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -210,6 +211,10 @@ fun HomeScreen(
      * Null for no cap, whatever the date.
      */
     onSantaCapTap: (() -> Unit)? = null,
+    /** Said in place of the wordmark, as text. */
+    greeting: String? = null,
+    /** The caller's own first item, right under the heading. Not over a chip's feed. */
+    lead: (@Composable () -> Unit)? = null,
 ) {
     // Read once: the season does not turn over while Home is on screen.
     val holiday = remember { isHolidaySeason() }
@@ -261,7 +266,13 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear, onSantaCapTap = capTap) }
+                item {
+                    if (greeting != null) HomeGreeting(greeting, replayYear)
+                    else HomeTitle(title, replayYear, onSantaCapTap = capTap)
+                }
+            }
+            if (lead != null && selectedChip == null) {
+                item(key = "lead") { lead() }
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -670,8 +681,8 @@ fun CompactTrackRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape(12.dp))
+                    .thumbnailBorder(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -805,6 +816,28 @@ private fun HomeTitle(
     }
 }
 
+/** [HomeTitle] without the wordmark: a line of text, clear of the bar's buttons at its end. */
+@Composable
+private fun HomeGreeting(text: String, replayYear: ReplayYearBadge?) {
+    Row(
+        modifier = Modifier.padding(start = PAGE_GUTTER, end = 116.dp, top = 8.dp, bottom = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (replayYear != null) {
+            Spacer(Modifier.width(12.dp))
+            ReplayYearButton(replayYear, height = 22.dp)
+        }
+    }
+}
+
 /** The wordmark's height against the heading's font size. */
 private const val LOGO_TO_FONT = 0.9f
 
@@ -908,7 +941,7 @@ internal fun SectionHeader(
             Text(
                 text = stringResource(Res.string.show_all),
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = coverAccent(),
                 modifier = Modifier
                     .clickable(onClick = onShowAll)
                     .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
@@ -1163,8 +1196,8 @@ fun VideoShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .thumbnailBorder(RoundedCornerShape(18.dp))
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1223,7 +1256,7 @@ internal fun NewShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1240,7 +1273,7 @@ internal fun NewShelfCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = coverAccent(),
                     modifier = Modifier.size(34.dp),
                 )
             }
@@ -1275,7 +1308,7 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(18.dp)),
         contentAlignment = Alignment.Center,
     ) {
         MeshGradientBackground(
@@ -1317,7 +1350,7 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(18.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     MeshGradientBackground(
@@ -1359,8 +1392,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .thumbnailBorder(RoundedCornerShape(18.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     AsyncImage(

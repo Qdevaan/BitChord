@@ -189,16 +189,37 @@ take_screenshots() {
   adb shell input swipe 540 1900 540 700 300
   sleep 2
   shot home-scrolled
-  for screen in Explore Discover Radio Library You Search; do
+  for screen in Discover 'Mixes for you' Library You Settings; do
     if tap_text "$screen"; then
       sleep 6
-      shot "$screen"
+      shot "${screen// /-}"
     fi
   done
+  adb shell input swipe 540 1900 540 700 300
+  sleep 2
+  shot Settings-scrolled
+  adb shell input keyevent BACK
+  sleep 2
+  if tap_text Search; then
+    sleep 4
+    shot Search
+    adb shell input keyevent BACK
+    sleep 1
+  fi
   # A real song, from the link that YouTube Music shares. Whether it plays depends on YouTube letting this computer in.
   adb shell am start -a android.intent.action.VIEW -d 'https://music.youtube.com/watch?v=dQw4w9WgXcQ' -n "$ACTIVITY" > /dev/null
   sleep 20
   shot song
+  tap_text Home || true
+  sleep 3
+  shot Home-playing
+  if tap_text '(Playing now|Keep listening)'; then
+    sleep 5
+    shot player
+    adb shell input swipe 540 1500 540 500 300
+    sleep 3
+    shot player-swiped-up
+  fi
   adb shell dumpsys media_session > "$OUT/media-session.txt" || true
   adb logcat -d > "$OUT/screens.log"
 }

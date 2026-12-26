@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.theme
 
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.ExperimentalTextApi
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -24,104 +26,93 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
+/**
+ * Warm charcoal rather than black: covers keep their edges on it, and the
+ * greys lean the same way so nothing on the page reads as a colder panel.
+ * [ColorScheme.tertiary] is the accent while no cover supplies one, see
+ * [coverAccent].
+ */
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
+    primary = Color(0xFFF8F5F2),
+    onPrimary = Color(0xFF171412),
+    tertiary = Color(0xFFFFB37A),
+    onTertiary = Color(0xFF171412),
+    background = Color(0xFF121110),
+    onBackground = Color(0xFFF8F5F2),
+    surface = Color(0xFF1A1817),
+    onSurface = Color(0xFFF8F5F2),
+    surfaceVariant = Color(0xFF282523),
+    onSurfaceVariant = Color(0xFFA8A09A),
+    outline = Color(0xFF393532),
+)
+
+/** [DarkColors] with the page itself black, which an OLED screen leaves switched off. */
+private val BlackColors = DarkColors.copy(
     background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
+    surface = Color(0xFF100F0E),
+    surfaceVariant = Color(0xFF1F1D1B),
+    outline = Color(0xFF2E2A28),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF1B1816),
     onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
+    tertiary = Color(0xFF9A4A16),
+    onTertiary = Color.White,
+    background = Color(0xFFFCFAF8),
+    onBackground = Color(0xFF1B1816),
+    surface = Color(0xFFF5F1EE),
+    onSurface = Color(0xFF1B1816),
+    surfaceVariant = Color(0xFFEDE8E3),
+    onSurfaceVariant = Color(0xFF6B645E),
+    outline = Color(0xFFDED7D1),
 )
 
-/**
- * SF Pro Display, the face Apple Music itself is set in, drawn one weight
- * lighter than it is asked for.
- *
- * Measured against Apple Music's own screens, every weight here came out a
- * cut heavier than the same text there: its titles are Semibold where these
- * asked for Bold, its metadata Medium where these asked for Semibold. The
- * shift is made once, in the family, so it reaches the type scale and every
- * weight set in place alike and keeps the steps between them: Heavy draws
- * Bold, Bold draws Semibold, Semibold draws Medium, Medium draws Regular.
- * Regular stays Regular — no lighter cut is bundled, and Apple's body text is
- * Regular too. A FontWeight in this app therefore names the step it sits at in
- * the scale, not the cut it draws.
- *
- * Compose synthesises nothing, so a weight outside these falls back to the
- * nearest one listed.
- */
-val SFProDisplay = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_regular, FontWeight.W500),
-    Font(R.font.sf_pro_display_medium, FontWeight.W600),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
-    Font(R.font.sf_pro_display_bold, FontWeight.W800),
+/** One weight of the variable font. Its own default is ExtraLight, so every weight is asked for. */
+@OptIn(ExperimentalTextApi::class)
+private fun manrope(weight: Int, asked: Int = weight) = Font(
+    R.font.manrope,
+    weight = FontWeight(asked),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-/*
- * Letter spacing measured off Apple Music's own screens: the spacing the
- * bundled Display cut needs, at the weight it draws, to set a line to the
- * width Apple sets it. Apple sets text under 20pt in SF Pro Text, which is
- * spaced looser than Display, so the small sizes open up — about +0.25 to
- * +0.4 at 12 to 14 — and the spacing closes as the size grows, to just under
- * nothing for semibold titles at 18 to 24. The large titles had nothing to
- * measure against and follow the same trend.
- */
+/** Manrope, the app's typeface (SIL Open Font License, see licenses/Manrope-OFL.txt). */
+val Manrope = FontFamily(
+    manrope(400),
+    manrope(500),
+    manrope(600),
+    manrope(700),
+    manrope(800),
+    manrope(800, asked = 900),
+)
+
 private val BitChordTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-1).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.8).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.1).sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W500, fontSize = 16.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W500, fontSize = 14.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.1.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.1.sp),
+).withFamily(Manrope)
 
-/**
- * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
- * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
- * [AppFont.LEGACY].
- */
-val SFProDisplayLegacy = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_medium, FontWeight.W500),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W600),
-    Font(R.font.sf_pro_display_bold, FontWeight.W700),
-    Font(R.font.sf_pro_display_heavy, FontWeight.W800),
-)
-
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
-private val LegacyTypography = Typography(
+/** The same scale in the phone's own typeface, for [AppFont.LEGACY]. */
+private val PhoneTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
     titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.1).sp),
     bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(SFProDisplayLegacy)
+).withFamily(FontFamily.Default)
 
 /**
- * Vazirmatn for Persian UI, where SF Pro Display lacks Arabic-script glyphs.
+ * Vazirmatn for Persian UI, where Manrope lacks Arabic-script glyphs.
  * Letter spacing stays at 0 so cursive Persian letters stay joined cleanly.
  */
 val Vazirmatn = FontFamily(
@@ -167,14 +158,20 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
+    /** A black page in the dark theme, for OLED screens. */
+    pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = when {
+            !darkTheme -> LightColors
+            pureBlack -> BlackColors
+            else -> DarkColors
+        },
         typography = when {
             isPersian -> VazirmatnTypography
-            font == AppFont.LEGACY -> LegacyTypography
+            font == AppFont.LEGACY -> PhoneTypography
             else -> BitChordTypography
         },
         content = content,

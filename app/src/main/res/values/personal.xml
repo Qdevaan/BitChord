@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the personal build. In a file of their own, and English only, so strings.xml stays the original's. -->
+<resources>
+    <string name="personal_you" translatable="false">You</string>
+    <string name="personal_discover" translatable="false">Discover</string>
+    <string name="personal_discover_genres" translatable="false">Moods &amp; genres</string>
+    <string name="personal_discover_mixes" translatable="false">Mixes for you</string>
+
+    <string name="personal_morning" translatable="false">Good morning</string>
+    <string name="personal_afternoon" translatable="false">Good afternoon</string>
+    <string name="personal_evening" translatable="false">Good evening</string>
+    <string name="personal_night" translatable="false">Still up?</string>
+    <string name="personal_keep_listening" translatable="false">Keep listening</string>
+    <string name="personal_playing_now" translatable="false">Playing now</string>
+    <string name="personal_up_next" translatable="false">Next: %1$s</string>
+    <string name="personal_liked" translatable="false">Liked</string>
+    <string name="personal_moods" translatable="false">Moods</string>
+
+    <string name="personal_signed_in" translatable="false">Signed in to YouTube Music</string>
+    <string name="personal_signed_out" translatable="false">Sign in to see your playlists and mixes</string>
+    <string name="personal_this_week" translatable="false">Last 7 days</string>
+    <string name="personal_hours_minutes" translatable="false">%1$d h %2$d min</string>
+    <string name="personal_minutes" translatable="false">%1$d min</string>
+    <string name="personal_day_listening" translatable="false">%1$s: %2$s</string>
+    <plurals name="personal_streak" translatable="false">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="personal_no_listening" translatable="false">Play something and your week shows up here.</string>
+
+    <string name="personal_font_default" translatable="false">Manrope, the app\'s own</string>
+    <string name="personal_font_phone" translatable="false">Phone</string>
+    <string name="personal_font_phone_subtitle" translatable="false">The font your phone uses</string>
+    <string name="personal_pure_black" translatable="false">Black background</string>
+    <string name="personal_pure_black_subtitle" translatable="false">In the dark theme. Saves some battery on OLED screens.</string>
+</resources>

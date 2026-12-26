@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.icons.BrokenHeart
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.trackArtSize
@@ -465,7 +466,7 @@ internal val LocalActionRowStyle = staticCompositionLocalOf { ActionRowStyle.She
  */
 @Composable
 private fun neutralMenuPalette(): ArtworkPalette {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = coverAccent()
     val colors = iosMenuColors()
     return remember(accent, colors) {
         ArtworkPalette(
@@ -897,7 +898,7 @@ internal fun ActionRow(
     label: String,
     value: String? = null,
     tint: Color? = null,
-    accent: Color = MaterialTheme.colorScheme.primary,
+    accent: Color = coverAccent(),
     enabled: Boolean = true,
     /** A dimmer second line — only the popup draws it, as iOS menus do. */
     description: String? = null,

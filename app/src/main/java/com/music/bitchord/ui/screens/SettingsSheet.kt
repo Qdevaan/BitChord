@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
@@ -759,7 +760,7 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(top = 2.dp),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = coverAccent(),
                             )
                         }
                     },
@@ -1307,8 +1308,19 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            val pureBlackTitle = stringResource(R.string.personal_pure_black)
+            row(pureBlackTitle, "oled", "amoled", "dark", "battery") {
+                val pureBlack by AppSettings.pureBlack.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.Brightness,
+                    title = pureBlackTitle,
+                    subtitle = stringResource(R.string.personal_pure_black_subtitle),
+                    trailing = { IosSwitch(checked = pureBlack, onCheckedChange = AppSettings::setPureBlack) },
+                    onClick = { AppSettings.setPureBlack(!pureBlack) },
+                )
+            }
             val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
+            row(fontTitle, "typeface", "manrope") {
                 SettingsRow(
                     icon = SfIcons.Font,
                     title = fontTitle,
@@ -2346,7 +2358,7 @@ fun SettingsScreen(
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) MaterialTheme.colorScheme.primary
+                                color = if (selected) coverAccent()
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 modifier = Modifier.padding(top = 6.dp),
@@ -2385,7 +2397,7 @@ fun SettingsScreen(
                 append("bitchord $version  ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = coverAccent(),
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
@@ -2638,7 +2650,7 @@ private fun PlayerTheme.description(): String = stringResource(
 private fun AppFont.localizedLabel(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default
-        AppFont.LEGACY -> R.string.font_legacy
+        AppFont.LEGACY -> R.string.personal_font_phone
     },
 )
 
@@ -2646,8 +2658,8 @@ private fun AppFont.localizedLabel(): String = stringResource(
 @Composable
 private fun AppFont.description(): String = stringResource(
     when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
+        AppFont.DEFAULT -> R.string.personal_font_default
+        AppFont.LEGACY -> R.string.personal_font_phone_subtitle
     },
 )
 
@@ -2889,7 +2901,7 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape = RoundedCornerShape(22.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
@@ -3087,7 +3099,7 @@ internal fun RowDivider() {
 private fun SubtitleWithAction(
     subtitle: String,
     action: String,
-    actionColor: Color = MaterialTheme.colorScheme.primary,
+    actionColor: Color = coverAccent(),
 ) {
     Text(
         text = subtitle,
@@ -3278,10 +3290,10 @@ internal fun Badge(text: String) {
     Text(
         text = text.uppercase(Locale.ROOT),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = coverAccent(),
         modifier = Modifier
             .clip(RoundedCornerShape(5.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+            .background(coverAccent().copy(alpha = 0.16f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -3310,8 +3322,8 @@ internal fun SliderRow(
     subtitle: String? = null,
 ) {
     val colors = SliderDefaults.colors(
-        thumbColor = MaterialTheme.colorScheme.primary,
-        activeTrackColor = MaterialTheme.colorScheme.primary,
+        thumbColor = coverAccent(),
+        activeTrackColor = coverAccent(),
         inactiveTrackColor = MaterialTheme.colorScheme.outline,
     )
     Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
@@ -3382,7 +3394,7 @@ internal fun DestructiveRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = coverAccent(),
         )
     }
 }
@@ -3576,7 +3588,7 @@ fun SettingsChoicePage(
                     selected = selected,
                     label = { it.localizedLabel() },
                     detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
+                    footer = null,
                 ) { font ->
                     AppSettings.setAppFont(font)
                     onChosen()
@@ -3650,7 +3662,7 @@ internal fun <T> ChoiceGroup(
                     Icon(
                         SfIcons.Check,
                         contentDescription = stringResource(R.string.selected),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = coverAccent(),
                         modifier = Modifier.size(20.dp),
                     )
                 }

@@ -9,6 +9,7 @@
 
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -252,11 +253,13 @@ fun GlassNavBar(
                 }
                 currentOnTabSelected(index)
             }
+            // Read inside each lambda: these are held until [contentKey] changes,
+            // and the accent moves with the song rather than with the tabs.
             val icon = @Composable {
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
-                    tint = tint,
+                    tint = if (isSelected) coverAccent() else tint,
                     modifier = Modifier.size(TAB_ICON_SIZE),
                 )
             }
@@ -264,7 +267,7 @@ fun GlassNavBar(
                 Text(
                     text = tab.label,
                     style = tabLabelStyle(),
-                    color = tint,
+                    color = if (isSelected) coverAccent() else tint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     // The library's Tab stacks the glyph and the label
@@ -519,9 +522,7 @@ private val INLINE_LIFT = 7.dp
 private val ACCESSORY_TITLE_SIZE = 13.sp
 
 /**
- * W700, which in this app's family draws the Semibold cut (see SFProDisplay):
- * Apple's accessory sets its title in Semibold, and the scale's W600 — the
- * Medium cut — read thin at 13sp.
+ * A step over the scale's W600, which reads thin at 13sp.
  */
 private val ACCESSORY_TITLE_WEIGHT = FontWeight.W700
 private val ACCESSORY_TITLE_TRACKING = 0.15.sp
@@ -530,7 +531,7 @@ private val ACCESSORY_ARTIST_TRACKING = 0.35.sp
 
 /** The accessory's artwork, about Apple's 30pt at both densities, and its corner. */
 private val ACCESSORY_ART_SIZE = 30.4.dp
-private val ACCESSORY_ART_CORNER = 5.7.dp
+private val ACCESSORY_ART_CORNER = 8.dp
 
 /** The expanded play glyph: its triangle about Apple's 15pt tall. */
 private val EXPANDED_GLYPH_SIZE = 29.dp

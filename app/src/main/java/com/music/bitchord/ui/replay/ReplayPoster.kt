@@ -731,15 +731,15 @@ internal class Fonts(context: Context) {
     private val isPersian = context.resources.configuration.locales.get(0)?.language == "fa"
     private val heavy = font(
         context,
-        if (isPersian) R.font.vazirmatn_extrabold else R.font.sf_pro_display_heavy,
+        if (isPersian) R.font.vazirmatn_extrabold else R.font.manrope_extrabold,
     ) ?: Typeface.DEFAULT_BOLD
     private val semibold = font(
         context,
-        if (isPersian) R.font.vazirmatn_semibold else R.font.sf_pro_display_semibold,
+        if (isPersian) R.font.vazirmatn_semibold else R.font.manrope_semibold,
     ) ?: Typeface.DEFAULT_BOLD
     private val regular = font(
         context,
-        if (isPersian) R.font.vazirmatn_regular else R.font.sf_pro_display_regular,
+        if (isPersian) R.font.vazirmatn_regular else R.font.manrope_regular,
     ) ?: Typeface.DEFAULT
 
     fun heading(size: Float, color: Int) = paint(heavy, size, color)

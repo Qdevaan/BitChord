@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
@@ -312,13 +313,13 @@ fun SongRow(
      * the sleeve, and the theme's primary against that wash is exactly the
      * kind of thing that reads as pasted on.
      */
-    downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    downloadedTint: Color? = coverAccent(),
     /** Whether this row is the current item in the player's queue. */
     isCurrent: Boolean = false,
     /** Distinguishes active playback from the same current item while paused. */
     isPlaying: Boolean = false,
     /** Accent supplied by artwork-tinted pages. */
-    activeTint: Color = MaterialTheme.colorScheme.primary,
+    activeTint: Color = coverAccent(),
     /** Search results use artwork bars instead of the usual current-song icon. */
     searchPlayingStyle: Boolean = false,
     /** True while a Downloads row belongs to the current multi-selection. */
@@ -450,7 +451,7 @@ private fun QueueSwipeBackground(swipeState: SwipeToDismissBoxState) {
                     }
                 }
             }
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+            .background(coverAccent().copy(alpha = 0.18f))
             .padding(horizontal = PAGE_GUTTER),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -466,14 +467,14 @@ private fun QueueSwipeLabel(playNext: Boolean) {
         Icon(
             if (playNext) Icons.Rounded.PlaylistPlay else Icons.Rounded.PlaylistAdd,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = coverAccent(),
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(if (playNext) Res.string.play_next else Res.string.queue),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = coverAccent(),
         )
     }
 }
@@ -488,10 +489,10 @@ private fun SongRowContent(
     modifier: Modifier = Modifier,
     trackNumber: Int? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    downloadedTint: Color? = coverAccent(),
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
-    activeTint: Color = MaterialTheme.colorScheme.primary,
+    activeTint: Color = coverAccent(),
     searchPlayingStyle: Boolean = false,
     selected: Boolean = false,
     showSourceQuality: Boolean = false,
@@ -557,8 +558,8 @@ private fun SongRowContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(12.dp))
+                        .thumbnailBorder(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (searchPlayingStyle && isCurrent && isPlaying) {
@@ -869,7 +870,7 @@ fun SignInBanner(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(28.dp))
             .clickable(interactionSource = interaction, indication = null, onClick = onSignIn),
     ) {
         // A card is a few hundred dp the reader is looking straight at, which
@@ -978,7 +979,7 @@ fun PillTextField(
         modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
-            .background(container, RoundedCornerShape(11.dp))
+            .background(container, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -1000,7 +1001,7 @@ fun PillTextField(
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onBackground,
             ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            cursorBrush = SolidColor(coverAccent()),
             visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.icons.SfIcons
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -676,7 +677,7 @@ private fun AddSourceRow(onClick: () -> Unit) {
         Icon(
             imageVector = SfIcons.Add,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = coverAccent(),
             modifier = Modifier.size(ICON_SIZE),
         )
         Spacer(Modifier.width(ICON_GAP))
@@ -684,7 +685,7 @@ private fun AddSourceRow(onClick: () -> Unit) {
             Text(
                 text = stringResource(R.string.add_addon),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = coverAccent(),
             )
             Text(
                 text = stringResource(R.string.add_addon_detail),
@@ -752,7 +753,7 @@ private fun BluetoothCodecPermissionRow() {
         Icon(
             imageVector = SfIcons.Bluetooth,
             contentDescription = null,
-            tint = if (denied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            tint = if (denied) MaterialTheme.colorScheme.error else coverAccent(),
             modifier = Modifier.size(ICON_SIZE),
         )
         Spacer(Modifier.width(ICON_GAP))
@@ -762,7 +763,7 @@ private fun BluetoothCodecPermissionRow() {
                     if (denied) R.string.lossless_output_permission_denied else R.string.lossless_output_permission,
                 ),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (denied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                color = if (denied) MaterialTheme.colorScheme.error else coverAccent(),
             )
             Text(
                 text = stringResource(
@@ -801,7 +802,7 @@ private fun BluetoothCodecUpgradeRow(current: String, better: String) {
         Icon(
             imageVector = SfIcons.Bluetooth,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = coverAccent(),
             modifier = Modifier.size(ICON_SIZE),
         )
         Spacer(Modifier.width(ICON_GAP))
@@ -809,7 +810,7 @@ private fun BluetoothCodecUpgradeRow(current: String, better: String) {
             Text(
                 text = stringResource(R.string.bt_codec_upgrade_title, better),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = coverAccent(),
             )
             Text(
                 text = stringResource(
@@ -915,14 +916,14 @@ private fun SourceRow(
                     Icon(
                         imageVector = SfIcons.Tune,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = coverAccent(),
                         modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = quality.label,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = coverAccent(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -931,7 +932,7 @@ private fun SourceRow(
                     Icon(
                         imageVector = SfIcons.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = coverAccent(),
                         modifier = Modifier.size(10.dp),
                     )
                 }

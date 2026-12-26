@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.coverAccent
 import android.app.Activity
 import android.content.Context
 import android.text.format.DateUtils
@@ -411,8 +412,8 @@ internal fun DriveProgressBar(fraction: Float?) {
     val modifier = Modifier
         .fillMaxWidth()
         .height(4.dp)
-    val color = MaterialTheme.colorScheme.primary
-    val track = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    val color = coverAccent()
+    val track = coverAccent().copy(alpha = 0.18f)
     if (fraction != null) {
         LinearProgressIndicator(
             progress = { fraction },

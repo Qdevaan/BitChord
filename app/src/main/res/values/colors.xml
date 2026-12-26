@@ -5,6 +5,8 @@
     <color name="purple_700">#FF3700B3</color>
     <color name="teal_200">#FF03DAC5</color>
     <color name="teal_700">#FF018786</color>
+    <!-- The dark theme's page, see Theme.kt: what shows before the app has drawn anything. -->
+    <color name="page_background">#FF121110</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <!-- BitChord's red, from the launcher icon's gradient: Android Auto's accent. -->

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.coverAccent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -98,7 +99,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val tint by animateColorAsState(
         targetValue = when {
             failed -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.primary
+            else -> coverAccent()
         },
         animationSpec = tween(220),
         label = "downloadRingTint",
@@ -270,8 +271,8 @@ fun DownloadManagerPage(
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
                             .height(3.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                        color = coverAccent(),
+                        trackColor = coverAccent().copy(alpha = 0.18f),
                         strokeCap = StrokeCap.Round,
                         gapSize = 0.dp,
                         drawStopIndicator = {},
@@ -378,8 +379,8 @@ private fun DownloadManagerRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                        color = coverAccent(),
+                        trackColor = coverAccent().copy(alpha = 0.18f),
                         strokeCap = StrokeCap.Round,
                         gapSize = 0.dp,
                         drawStopIndicator = {},

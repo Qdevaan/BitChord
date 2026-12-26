@@ -173,6 +173,13 @@ private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
     return seed
 }
 
+/** Only the accent of [rememberArtworkPalette], or null until the artwork has been read. */
+@Composable
+internal fun rememberArtworkAccent(imageUrl: String?, dark: Boolean): Color? {
+    val seed = rememberArtworkSeed(imageUrl, CARD_ART_PX)
+    return remember(seed, dark) { seed?.toPalette(dark)?.accent }
+}
+
 /**
  * Colours already read, keyed by artwork URL.
  *

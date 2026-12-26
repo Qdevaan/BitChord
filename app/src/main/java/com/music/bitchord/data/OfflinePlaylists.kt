@@ -52,6 +52,9 @@ object OfflinePlaylists {
     const val PREFIX = "local:offline:"
     const val LIKED_ID = "liked"
 
+    /** The page of [LIKED_ID]. */
+    const val LIKED_BROWSE_ID = PREFIX + LIKED_ID
+
     private const val PREF_NAME = "bitchord_offline_playlists"
     private const val KEY_PLAYLISTS = "playlists_json"
 
