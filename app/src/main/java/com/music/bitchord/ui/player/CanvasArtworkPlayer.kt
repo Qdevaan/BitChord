@@ -749,6 +749,9 @@ private suspend fun TextureView.copyStill(
         } else {
             maxOf(width.toFloat() / videoWidth, height.toFloat() / videoHeight)
         },
+        // The still is only seen in motion, and a full-size copy arrived late
+        // enough to stall the first frames of the swipe it was taken for.
+        STILL_COPY_MAX_PX.toFloat() / maxOf(videoWidth, videoHeight),
     )
     val bitmap = Bitmap.createBitmap(
         (videoWidth * scale).roundToInt().coerceAtLeast(1),
@@ -776,7 +779,7 @@ private suspend fun TextureView.copyStill(
     if (result == PixelCopy.SUCCESS) return bitmap
     Log.w(TAG, "still copy failed ($result), reading the view instead")
     bitmap.recycle()
-    val fallback = captureAt(maxOf(width, height), clipAspect, contentMode, alignPortraitTop) ?: return null
+    val fallback = captureAt(minOf(maxOf(width, height), STILL_FALLBACK_MAX_PX), clipAspect, contentMode, alignPortraitTop) ?: return null
     // getBitmap can return an unchanged, transparent bitmap on copy failure.
     if (fallback.getPixel(fallback.width / 2, fallback.height / 2) ushr 24 == 0) {
         fallback.recycle()
@@ -790,6 +793,12 @@ private suspend fun TextureView.copyStill(
  * the GPU is not an event. Every consumer reduces this to a handful of colours.
  */
 private const val FRAME_CAPTURE_PX = 128
+
+/** The longest edge of a still taken for a transition. */
+private const val STILL_COPY_MAX_PX = 1280
+
+/** The same when it has to be read back off the view, which holds up the main thread. */
+private const val STILL_FALLBACK_MAX_PX = 640
 
 /**
  * A TextureView stretches its content to its own bounds. Compensate with a

@@ -2394,6 +2394,7 @@ class PlaybackService : MediaLibraryService() {
             androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
         )
         refreshCarConnection()
+        PlaybackPace.screenOn = getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
         // The lock screen player: up over the keyguard when the screen goes off
         // mid-song, gone again once the phone unlocks. See LockScreenController.
         androidx.core.content.ContextCompat.registerReceiver(
@@ -2834,6 +2835,8 @@ class PlaybackService : MediaLibraryService() {
             val playing = player?.let {
                 it.mediaItemCount > 0 && (it.playWhenReady || AppSettings.lockScreenWhenPaused.value)
             } == true
+            PlaybackPace.screenOn = intent.action != Intent.ACTION_SCREEN_OFF
+            if (intent.action == Intent.ACTION_SCREEN_ON && player?.isPlaying == true) startLyricsTicker()
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOff(context, playing)
                 Intent.ACTION_SCREEN_ON -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOn(context, playing)
@@ -8258,7 +8261,10 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             while (isActive) {
                 driveDirectWindow()
-                delay(DIRECT_WINDOW_STEP_MS)
+                // At its full pace while a new track starts: its length is checked then.
+                val settled = (player?.currentPosition ?: Long.MAX_VALUE) > DIRECT_WINDOW_SETTLED_MS
+                val resting = !PlaybackPace.screenOn && settled
+                delay(if (resting) DIRECT_WINDOW_RESTING_STEP_MS else DIRECT_WINDOW_STEP_MS)
             }
         }
     }
@@ -9879,7 +9885,22 @@ class PlaybackService : MediaLibraryService() {
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
                 updateLyricSubtitle()
-                delay(500L)
+                // Nobody can read a line with the screen off, and each one redraws the
+                // notification. The screen receiver starts the ticker again.
+                if (!PlaybackPace.screenOn) break
+                val exoPlayer = player
+                val lines = serviceLyrics?.takeIf { serviceLyricsFor == exoPlayer?.currentMediaItem?.toSong()?.videoId }
+                delay(
+                    if (exoPlayer == null || lines.isNullOrEmpty()) {
+                        LYRICS_IDLE_STEP_MS
+                    } else {
+                        PlaybackPace.nextLineIn(
+                            lines.map { it.timeMs },
+                            exoPlayer.currentPosition,
+                            exoPlayer.playbackParameters.speed,
+                        )
+                    },
+                )
             }
         }
     }
@@ -9901,7 +9922,7 @@ class PlaybackService : MediaLibraryService() {
         // on a car screen is the distraction its guidelines ask apps to avoid anyway.
         // The lock screen and notification read the same session, so they show the artist
         // too while a car is connected, and the lyric line again once it's gone.
-        val subtitleText = if (!inCar && lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+        val subtitleText = if (PlaybackPace.screenOn && !inCar && lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
             if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
@@ -12207,6 +12228,9 @@ class PlaybackService : MediaLibraryService() {
         /** How often Karaoke's masks hear the playhead and its button its status. */
         const val KARAOKE_TICK_MS = 250L
 
+        /** Between looks for lyrics that have not arrived yet, or a track without any. */
+        const val LYRICS_IDLE_STEP_MS = 1_000L
+
         const val MEDIA_ROOT_ID = "root"
         const val MEDIA_RECENTS_ID = "recents"
         const val MEDIA_QUICK_PICKS_ID = "quick_picks"
@@ -12283,6 +12307,10 @@ class PlaybackService : MediaLibraryService() {
 
         /** How often [driveDirectWindow] checks whether the next track's window has opened. */
         const val DIRECT_WINDOW_STEP_MS = 500L
+
+        /** The same with the screen off, well inside [DirectSourceGate.WINDOW_MS]. */
+        const val DIRECT_WINDOW_RESTING_STEP_MS = 2_000L
+        const val DIRECT_WINDOW_SETTLED_MS = 10_000L
 
         /**
          * How long the playhead has to run on its own after a seek before the

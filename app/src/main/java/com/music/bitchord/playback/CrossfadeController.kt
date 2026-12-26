@@ -793,7 +793,7 @@ class CrossfadeController(
                 tick()
                 delay(
                     when (phase) {
-                        Phase.IDLE -> IDLE_STEP_MS
+                        Phase.IDLE -> idleStep()
                         Phase.ARMING -> ARM_STEP_MS
                         Phase.FADING -> FADE_STEP_MS
                         Phase.SLEEP_FADE -> FADE_STEP_MS
@@ -802,6 +802,19 @@ class CrossfadeController(
                 )
             }
         }
+    }
+
+    /** Rests with the screen off for as long as no transition is near; see [PlaybackPace]. */
+    private fun idleStep(): Long {
+        // An ease started by a mix that just ended is driven from the idle tick.
+        if (easing != null) return IDLE_STEP_MS
+        val player = active()
+        val duration = player.duration
+        val end = player.currentMediaItem?.mediaId?.let(::plannedTransitionFor)
+            ?: duration.takeIf { it != C.TIME_UNSET && it > 0L }
+        val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
+        val until = end?.let { ((it - player.currentPosition) / speed).toLong() }
+        return PlaybackPace.plannerStep(PlaybackPace.screenOn, player.isPlaying, until)
     }
 
     fun release() {

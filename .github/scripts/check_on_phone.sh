@@ -110,6 +110,55 @@ measure_scrolling() {
   sort -n "$work/frames" | sed -n 2p
 }
 
+# A quiet tone of ten minutes, so playing doesn't depend on the internet
+make_song() {
+  python3 - "$work/tone.wav" <<'PY'
+import array, math, sys, wave
+rate = 44100
+second = array.array('h')
+for i in range(rate):
+    value = int(3000 * math.sin(2 * math.pi * 220 * i / rate))
+    second.extend((value, value))
+with wave.open(sys.argv[1], 'wb') as song:
+    song.setnchannels(2)
+    song.setsampwidth(2)
+    song.setframerate(rate)
+    for _ in range(600):
+        song.writeframes(second.tobytes())
+PY
+  adb push "$work/tone.wav" /sdcard/Music/tone.wav > /dev/null
+}
+
+processor_time() {
+  # In hundredths of a second, all threads together
+  run_on_phone "cat /proc/\$(pidof $PKG)/stat" | sed 's/.*) //' | awk '{print $12 + $13}'
+}
+
+# Prints how many ms of processor time a minute of playing takes with the screen off, or "-" if nothing plays
+measure_playing() {
+  local before after
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 8
+  adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tone.wav -t audio/x-wav -n "$ACTIVITY" > /dev/null
+  sleep 10
+  if ! run_on_phone 'dumpsys media_session' | grep -qE 'state=(PLAYING\(3\)|3),'; then
+    adb exec-out screencap -p > "$OUT/not-playing.png"
+    run_on_phone 'dumpsys media_session' > "$OUT/not-playing.txt"
+    echo '-'
+    return
+  fi
+  adb shell input keyevent SLEEP
+  sleep 20
+  before=$(processor_time)
+  sleep 60
+  after=$(processor_time)
+  adb shell input keyevent WAKEUP
+  adb shell wm dismiss-keyguard
+  sleep 2
+  echo $(((after - before) * 10))
+}
+
 count_failures() {
   grep -cE "ANR in $PKG|Process: $PKG[, ]" "$OUT/$1.log" || true
 }
@@ -155,23 +204,26 @@ take_screenshots() {
 }
 
 start_phone
-echo '| Version | Opens in | Longest freeze | Slowest frames when scrolling | Crashes and freezes |' > "$OUT/results.md"
-echo '|---|---|---|---|---|' >> "$OUT/results.md"
+make_song
+echo '| Version | Opens in | Longest freeze | Slowest frames when scrolling | Processor time per minute, screen off | Crashes and freezes |' > "$OUT/results.md"
+echo '|---|---|---|---|---|---|' >> "$OUT/results.md"
 
 adb install "${previous:-$apk}" > /dev/null
 put_data
 if [ -n "$previous" ]; then
   read -r old_opened old_stuck <<< "$(measure previous)"
   old_frame=$(measure_scrolling)
-  echo "| Previous | $old_opened ms | $old_stuck ms | $old_frame ms | $(count_failures previous) |" >> "$OUT/results.md"
+  old_playing=$(measure_playing)
+  echo "| Previous | $old_opened ms | $old_stuck ms | $old_frame ms | $old_playing ms | $(count_failures previous) |" >> "$OUT/results.md"
   # Also checks that it installs as an update, with the data of the previous version
   adb install -r "$apk" > /dev/null
 fi
 read -r opened stuck <<< "$(measure new)"
 frame=$(measure_scrolling)
+playing=$(measure_playing)
 take_screenshots
 crashes=$(($(count_failures new) + $(count_failures screens)))
-echo "| New | $opened ms | $stuck ms | $frame ms | $crashes |" >> "$OUT/results.md"
+echo "| New | $opened ms | $stuck ms | $frame ms | $playing ms | $crashes |" >> "$OUT/results.md"
 cat "$OUT/results.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 if [ "$crashes" -gt 0 ]; then

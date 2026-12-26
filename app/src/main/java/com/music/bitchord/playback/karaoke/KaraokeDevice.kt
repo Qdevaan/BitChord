@@ -72,6 +72,9 @@ object KaraokeDevice {
     private var bestSpeed: Double? = null
     private var bestThreads = THREADS
 
+    /** Windows that fell short on every thread count worth trying; see [SLOW_WINDOWS]. */
+    private var slowWindows = 0
+
     /** [MIN_SPEED], for Settings to quote. */
     const val REQUIRED_SPEED = 1.8
     /** The memory the stems need, as a phone's spec sheet would put it. */
@@ -152,6 +155,9 @@ object KaraokeDevice {
                 stemThreads = MORE_THREADS
                 Verdict.Unknown
             }
+            // One slow window says little: the phone may have been busy with something else,
+            // such as the download or the analysis that Karaoke was turned on during.
+            ++slowWindows < SLOW_WINDOWS -> Verdict.Unknown
             else -> Verdict.TooSlow
         }
         Log.i(TAG, "separated ${"%.1f".format(audioSeconds)} s in $millis ms on $threads threads " +
@@ -202,7 +208,10 @@ object KaraokeDevice {
     private const val KEY_RULES = "rules"
 
     /** The rules a stored verdict was reached by; raise it to have every phone timed again. */
-    private const val RULES = 2
+    private const val RULES = 3
+
+    /** How many windows have to be too slow before the phone counts as too slow. */
+    private const val SLOW_WINDOWS = 3
 
     /** An 8 GB phone reports a little under 8e9 bytes, what the system keeps for itself taken off. */
     private const val MIN_MEMORY_BYTES = 7_000_000_000L
