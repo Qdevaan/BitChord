@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.personal.ui.PersonalSheets
+import com.music.bitchord.personal.ui.PersonalSheetKind
+import com.music.bitchord.personal.SongPreview
+import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.ui.theme.coverAccent
 import com.music.bitchord.ui.icons.BrokenHeart
 import com.music.bitchord.ui.icons.SfIcons
@@ -393,6 +397,11 @@ fun SongActionsMenu(
                 accent = palette.accent,
                 description = song.artist.takeIf { it.isNotBlank() },
             ) { onOpenArtist(creditedArtists) }
+        }
+        PreviewRow(song, palette.accent)
+        // The host closes the menu as the sheet comes up.
+        ActionRow(SfIcons.Sliders, stringResource(R.string.personal_rate_and_adjust), accent = palette.accent) {
+            PersonalSheets.open(PersonalSheetKind.AboutSong(song))
         }
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true
@@ -1037,4 +1046,31 @@ internal fun SheetHeading(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 4.dp),
     )
+}
+
+/** Plays twenty seconds from the middle of a song while its menu is up; what was playing waits. */
+@Composable
+private fun PreviewRow(song: Song, accent: Color) {
+    val context = LocalContext.current
+    val state by SongPreview.state.collectAsStateWithLifecycle()
+    val party by ListenTogether.state.collectAsStateWithLifecycle()
+    val mine = state?.takeIf { it.song.videoId == song.videoId }
+    DisposableEffect(song.videoId) {
+        onDispose { if (SongPreview.state.value?.song?.videoId == song.videoId) SongPreview.stop() }
+    }
+    // In a party, what waits would wait for everybody.
+    if (party.inParty || SongPreview.main?.currentMediaItem?.mediaId == song.videoId) return
+    val running = mine != null && mine.stage != SongPreview.Stage.FAILED
+    ActionRow(
+        icon = if (running) SfIcons.Close else SfIcons.PlayCircle,
+        label = stringResource(
+            when (mine?.stage) {
+                SongPreview.Stage.LOADING -> R.string.personal_preview_loading
+                SongPreview.Stage.PLAYING -> R.string.personal_preview_stop
+                SongPreview.Stage.FAILED -> R.string.personal_preview_failed
+                null -> R.string.personal_preview
+            },
+        ),
+        accent = accent,
+    ) { if (running) SongPreview.stop() else SongPreview.play(context, song) }
 }

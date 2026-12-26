@@ -21,11 +21,15 @@ internal const val STREAK_DAY_MS = 60_000L
  * Today only ever adds to the streak: until something has been played today,
  * the run that ended yesterday still stands.
  */
-internal fun listeningWeek(today: LocalDate, msOn: (LocalDate) -> Long): ListeningWeek {
+internal fun listeningWeek(
+    today: LocalDate,
+    enoughMs: Long = STREAK_DAY_MS,
+    msOn: (LocalDate) -> Long,
+): ListeningWeek {
     val days = (6L downTo 0L).map { back -> today.minusDays(back).let { ListeningWeek.Day(it, msOn(it)) } }
-    var day = if (msOn(today) >= STREAK_DAY_MS) today else today.minusDays(1)
+    var day = if (msOn(today) >= enoughMs) today else today.minusDays(1)
     var streak = 0
-    while (msOn(day) >= STREAK_DAY_MS) {
+    while (msOn(day) >= enoughMs) {
         streak++
         day = day.minusDays(1)
     }

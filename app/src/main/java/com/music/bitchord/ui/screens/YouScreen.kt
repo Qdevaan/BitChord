@@ -59,6 +59,8 @@ import java.util.Locale
 /** One of the You page's tiles: a page of the app that is about the listener rather than the music. */
 data class YouTile(val icon: ImageVector, val title: String, val onClick: () -> Unit)
 
+data class YouGroup(val title: String, val tiles: List<YouTile>)
+
 /**
  * The fourth tab: who is listening, how much, and the pages that belong to
  * them. These were spread over the Library, the account photo and Settings.
@@ -70,7 +72,7 @@ fun YouScreen(
     onAccount: () -> Unit,
     replay: @Composable () -> Unit,
     onOpenReplay: () -> Unit,
-    tiles: List<YouTile>,
+    tiles: List<YouGroup>,
     onSettings: () -> Unit,
     listState: LazyListState,
     contentPadding: PaddingValues,
@@ -98,10 +100,18 @@ fun YouScreen(
                 verticalArrangement = Arrangement.spacedBy(TILE_GAP),
                 modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
             ) {
-                tiles.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                        pair.forEach { tile -> Tile(tile, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                tiles.forEach { group ->
+                    Text(
+                        group.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    group.tiles.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+                            pair.forEach { tile -> Tile(tile, Modifier.weight(1f)) }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
                 Tile(

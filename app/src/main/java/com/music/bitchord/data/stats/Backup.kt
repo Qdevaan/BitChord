@@ -1,5 +1,6 @@
 package com.music.bitchord.data.stats
 
+import com.music.bitchord.personal.PersonalStores
 import android.content.Context
 import android.net.Uri
 import com.music.bitchord.BuildConfig
@@ -96,6 +97,7 @@ object Backup {
                 PrefValue.of(value)?.let { key to it }
             }.toMap(),
             listening = buckets,
+            personal = PersonalStores.exportAll(),
         )
         (if (pretty) json else compactJson).encodeToStream(BackupFile.serializer(), file, out)
         out.flush()
@@ -137,6 +139,7 @@ object Backup {
         // Shares AppSettings' preference file, so it has already been
         // overwritten by the line above — it just doesn't know yet.
         SearchHistory.reload()
+        file.personal?.let(PersonalStores::importAll)
         Summary(
             months = file.listening.size,
             settings = file.settings.size,
@@ -171,6 +174,8 @@ object Backup {
         val exportedAt: String = "",
         val settings: Map<String, PrefValue> = emptyMap(),
         val listening: List<StoredBucket> = emptyList(),
+        /** The personal build's own records; absent from a backup of the original app. */
+        val personal: Map<String, String>? = null,
     )
 
     /** One preference, with the type it has to be restored as. */

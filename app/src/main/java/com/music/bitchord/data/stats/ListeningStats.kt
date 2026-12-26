@@ -1,5 +1,7 @@
 package com.music.bitchord.data.stats
 
+import com.music.bitchord.personal.dayPart
+import com.music.bitchord.personal.PlayedSong
 import android.content.Context
 import android.util.Log
 import com.music.bitchord.data.model.Song
@@ -163,7 +165,11 @@ object ListeningStats {
             if (track.artistId == null) track.artistId = song.artistId
             if (track.art == null) track.art = song.thumbnailUrl
             if (song.isPodcast) track.podcast = true
-            if (countsAsPlay) track.plays++
+            if (countsAsPlay) {
+                track.plays++
+                val part = dayPart(at.hour)
+                track.parts[part] = (track.parts[part] ?: 0) + 1
+            }
 
             // Day-level sub-bucket for the track.
             val trackDay = bucket.trackDays.computeIfAbsent(dayKey) { DayStats() }
@@ -430,11 +436,11 @@ object ListeningStats {
     }
 
     /** The last seven days and the current streak, every synced device's together. */
-    suspend fun week(): ListeningWeek = withContext(Dispatchers.IO) {
+    suspend fun week(enoughMs: Long? = null): ListeningWeek = withContext(Dispatchers.IO) {
         flushAndAwait()
         // A streak walks back a day at a time, so each month is read once however long it is.
         val months = HashMap<YearMonth, Map<Int, Long>>()
-        listeningWeek(LocalDate.now()) { date ->
+        listeningWeek(LocalDate.now(), enoughMs ?: STREAK_DAY_MS) { date ->
             months.getOrPut(YearMonth.from(date)) {
                 HashMap<Int, Long>().also { days ->
                     bucketsOf(YearMonth.from(date)).forEach { bucket ->
@@ -444,6 +450,49 @@ object ListeningStats {
             }[date.dayOfMonth] ?: 0L
         }
     }
+
+    /** The songs of this month last heard after [moment]; quick enough to ask for on the main thread. */
+    fun heardSince(moment: Long): Set<String> = synchronized(lock) {
+        open?.tracks?.values?.filter { it.last > moment }?.mapTo(HashSet()) { it.id }.orEmpty()
+    }
+
+    /**
+     * Every song listened to, each with the days it was heard on: what the
+     * self-filling playlists are filled from. Podcasts are left out.
+     */
+    suspend fun songHistory(): List<PlayedSong> = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val today = LocalDate.now()
+        playedSongs?.takeIf { it.first == version && it.second == today }?.let { return@withContext it.third }
+        val at = version
+        val merged = MergedBucket()
+        allMonths().forEach { month -> bucketsOf(month).forEach(merged::add) }
+        merged.tracks.values.filterNot { it.countsAsPodcast() }.map { entry ->
+            PlayedSong(
+                song = entry.toSong(),
+                ms = entry.ms,
+                plays = entry.plays,
+                lastPlayed = entry.last,
+                days = entry.days.entries.mapNotNull { (day, stats) ->
+                    runCatching { LocalDate.parse(day) }.getOrNull()?.let { it to stats.plays }
+                }.toMap(),
+                parts = entry.parts,
+            )
+        }.also { playedSongs = Triple(at, today, it) }
+    }
+
+    @Volatile
+    private var playedSongs: Triple<Long, LocalDate, List<PlayedSong>>? = null
+
+    private fun TrackEntry.toSong() = Song(
+        videoId = id,
+        title = title,
+        artist = artist,
+        thumbnailUrl = art,
+        artistId = artistId,
+        albumId = albumId,
+        albumName = album,
+    )
 
     /** This device's copy of [month], then every other device's. See [summary]. */
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
@@ -1022,6 +1071,8 @@ data class TrackEntry(
     var days: MutableMap<String, DayStats> = mutableMapOf(),
     /** Played as a podcast episode — see [Song.isPodcast]. Once set, never cleared. */
     var podcast: Boolean = false,
+    /** Plays by quarter of the day — see [dayPart]. Empty in months recorded before it was kept. */
+    var parts: MutableMap<Int, Int> = mutableMapOf(),
 ) {
     /**
      * Whether Replay should keep this off its charts and count only its
@@ -1040,6 +1091,7 @@ data class TrackEntry(
         plays += other.plays
         last = maxOf(last, other.last)
         podcast = podcast || other.podcast
+        other.parts.forEach { (part, count) -> parts[part] = (parts[part] ?: 0) + count }
         if (album == null) album = other.album
         if (albumId == null) albumId = other.albumId
         if (artistId == null) artistId = other.artistId

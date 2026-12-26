@@ -46,4 +46,319 @@
     <string name="personal_bars_frosted_subtitle" translatable="false">The page shows through, blurred.</string>
     <string name="personal_bars_glass_subtitle" translatable="false">Bends the page behind it like real glass. Uses the most power.</string>
     <string name="personal_clock_hidden" translatable="false">Hidden</string>
+
+    <string name="personal_lists" translatable="false">Smart playlists</string>
+    <string name="personal_smart_short" translatable="false">Smart lists</string>
+    <string name="personal_folder" translatable="false">Folder</string>
+    <string name="personal_releases" translatable="false">New releases</string>
+    <string name="personal_mix" translatable="false">Make a mix</string>
+    <string name="personal_taste" translatable="false">What gets played</string>
+    <string name="personal_goals" translatable="false">Listening goal</string>
+    <string name="personal_tags" translatable="false">Tags</string>
+    <string name="personal_new_tag" translatable="false">Add a tag</string>
+    <string name="personal_when_to_play" translatable="false">When to play it</string>
+    <string name="personal_never_play" translatable="false">Never play this song</string>
+    <string name="personal_never_play_subtitle" translatable="false">It is skipped everywhere, unless you tap it yourself.</string>
+    <string name="personal_snoozed_until" translatable="false">Back on %1$s</string>
+    <string name="personal_untaught" translatable="false">Keep out of my taste</string>
+    <string name="personal_untaught_subtitle" translatable="false">Playing it changes neither your history nor what is suggested.</string>
+    <string name="personal_never_play_artist" translatable="false">Never play %1$s</string>
+    <string name="personal_how_it_plays" translatable="false">How it plays</string>
+    <string name="personal_song_volume" translatable="false">Volume</string>
+    <string name="personal_song_speed" translatable="false">Speed</string>
+    <string name="personal_song_start" translatable="false">Start at</string>
+    <string name="personal_song_end" translatable="false">End at</string>
+    <string name="personal_song_reset" translatable="false">Back to normal</string>
+    <string name="personal_unchanged" translatable="false">Unchanged</string>
+    <string name="personal_start_here" translatable="false">Start here</string>
+    <string name="personal_end_here" translatable="false">End here</string>
+    <string name="personal_bookmarks" translatable="false">Bookmarks</string>
+    <string name="personal_bookmark_here" translatable="false">Bookmark this moment</string>
+    <string name="personal_remove" translatable="false">Remove</string>
+    <string name="personal_rate_and_adjust" translatable="false">Rate, tag and adjust</string>
+    <string name="personal_put_in_folder" translatable="false">Put in a folder</string>
+    <string name="personal_out_of_folder" translatable="false">Take out of the folder</string>
+    <string name="personal_new_folder" translatable="false">Name of a new folder</string>
+    <string name="personal_create" translatable="false">Create</string>
+    <string name="personal_folder_empty" translatable="false">Nothing in here yet. Hold a playlist and choose Put in a folder.</string>
+    <string name="personal_folder_delete" translatable="false">Delete folder</string>
+    <string name="personal_folder_delete_subtitle" translatable="false">The playlists in it go back to your Library.</string>
+    <string name="personal_duplicates" translatable="false">Find duplicates</string>
+    <string name="personal_duplicates_failed" translatable="false">Could not read or change this playlist. Try again in a moment.</string>
+    <string name="personal_duplicates_none" translatable="false">No song is in here twice.</string>
+    <string name="personal_duplicates_found" translatable="false">These songs are in here more than once. One of each stays.</string>
+    <string name="personal_name" translatable="false">Name</string>
+    <string name="personal_any" translatable="false">Any</string>
+    <string name="personal_save" translatable="false">Save</string>
+    <string name="personal_saved" translatable="false">Saved</string>
+    <string name="personal_new" translatable="false">New</string>
+    <string name="personal_smart_new" translatable="false">New smart playlist</string>
+    <string name="personal_smart_edit" translatable="false">Edit smart playlist</string>
+    <string name="personal_smart_new_subtitle" translatable="false">It fills itself with every song that fits.</string>
+    <string name="personal_smart_hold" translatable="false">Hold one of yours to change it.</string>
+    <string name="personal_smart_own" translatable="false">Your own</string>
+    <string name="personal_smart_songs" translatable="false">Songs that fit</string>
+    <string name="personal_smart_rating" translatable="false">Rated at least</string>
+    <string name="personal_smart_plays" translatable="false">Played at least</string>
+    <string name="personal_smart_heard" translatable="false">Heard in the last</string>
+    <string name="personal_smart_rested" translatable="false">Not heard for</string>
+    <string name="personal_smart_artist" translatable="false">By this artist</string>
+    <string name="personal_smart_order" translatable="false">Order</string>
+    <string name="personal_smart_untitled" translatable="false">Smart playlist</string>
+    <string name="personal_smart_delete" translatable="false">Delete smart playlist</string>
+    <string name="personal_order_most" translatable="false">Most played</string>
+    <string name="personal_order_recent" translatable="false">Just heard</string>
+    <string name="personal_order_oldest" translatable="false">Longest ago</string>
+    <string name="personal_order_rating" translatable="false">Best rated</string>
+    <string name="personal_order_shuffled" translatable="false">Shuffled</string>
+    <string name="personal_smart_repeat" translatable="false">On repeat</string>
+    <string name="personal_smart_repeat_subtitle" translatable="false">What you play again and again this month</string>
+    <string name="personal_smart_favourites" translatable="false">All-time favourites</string>
+    <string name="personal_smart_favourites_subtitle" translatable="false">The songs you have played most</string>
+    <string name="personal_smart_rated" translatable="false">Top rated</string>
+    <string name="personal_smart_rated_subtitle" translatable="false">Songs you gave four or five stars</string>
+    <string name="personal_smart_forgotten" translatable="false">Forgotten favourites</string>
+    <string name="personal_smart_forgotten_subtitle" translatable="false">Played a lot once, but not lately</string>
+    <string name="personal_smart_discovered" translatable="false">Just discovered</string>
+    <string name="personal_smart_discovered_subtitle" translatable="false">Songs you first heard this month</string>
+    <string name="personal_smart_now_night" translatable="false">For the night</string>
+    <string name="personal_smart_now_morning" translatable="false">For the morning</string>
+    <string name="personal_smart_now_afternoon" translatable="false">For the afternoon</string>
+    <string name="personal_smart_now_evening" translatable="false">For the evening</string>
+    <string name="personal_smart_now_subtitle" translatable="false">What you usually play at this time of day</string>
+    <string name="personal_smart_day" translatable="false">On this day</string>
+    <string name="personal_smart_day_subtitle" translatable="false">What you played on this date before</string>
+    <string name="personal_smart_empty" translatable="false">Nothing here yet. It fills itself as you listen.</string>
+    <string name="personal_releases_looking" translatable="false">Looking at your artists…</string>
+    <string name="personal_releases_failed" translatable="false">Could not reach YouTube Music. Try again in a moment.</string>
+    <string name="personal_releases_none" translatable="false">Nothing new from the artists you play most.</string>
+    <string name="personal_look_again" translatable="false">Look again</string>
+    <string name="personal_mix_ask" translatable="false">What do you feel like?</string>
+    <string name="personal_mix_ask_subtitle" translatable="false">For example: 45 minutes of calm piano, or 90s rock without Metallica. It is worked out on your phone.</string>
+    <string name="personal_mix_or_pick" translatable="false">Or pick</string>
+    <string name="personal_mix_length" translatable="false">Length</string>
+    <string name="personal_mix_familiar" translatable="false">Songs</string>
+    <string name="personal_mix_new" translatable="false">New to me</string>
+    <string name="personal_mix_known" translatable="false">Ones I know</string>
+    <string name="personal_mix_both" translatable="false">Some of both</string>
+    <string name="personal_mix_make" translatable="false">Make it</string>
+    <string name="personal_mix_again" translatable="false">Make another</string>
+    <string name="personal_mix_nothing" translatable="false">Found nothing for that. Try other words.</string>
+    <string name="personal_private" translatable="false">Private session</string>
+    <string name="personal_private_subtitle" translatable="false">Nothing you play is remembered or reported until you turn this off or close the app.</string>
+    <string name="personal_hide_explicit" translatable="false">Skip explicit songs</string>
+    <string name="personal_hide_explicit_subtitle" translatable="false">Songs marked explicit are left out of queues.</string>
+    <string name="personal_smart_shuffle" translatable="false">Smart shuffle</string>
+    <string name="personal_smart_shuffle_subtitle" translatable="false">Keeps songs by one artist apart and holds back what you just heard.</string>
+    <string name="personal_genres" translatable="false">Genres</string>
+    <string name="personal_genres_subtitle" translatable="false">Turn one off and it is no longer suggested.</string>
+    <string name="personal_blocked_artists" translatable="false">Artists never played</string>
+    <string name="personal_blocked_songs" translatable="false">Songs never played</string>
+    <string name="personal_snoozed" translatable="false">Snoozed</string>
+    <string name="personal_untaught_songs" translatable="false">Kept out of your taste</string>
+    <string name="personal_blocked_none" translatable="false">Hold any song and choose Rate, tag and adjust to keep it from playing.</string>
+    <string name="personal_allow" translatable="false">Allow</string>
+    <string name="personal_goal" translatable="false">Every day</string>
+    <string name="personal_goal_none" translatable="false">No goal</string>
+    <string name="personal_goal_of" translatable="false">of %1$s today</string>
+    <string name="personal_goal_today" translatable="false">listened today</string>
+    <string name="personal_last_days" translatable="false">Last 7 days</string>
+    <string name="personal_streak_none" translatable="false">No days in a row yet</string>
+    <string name="personal_group_music" translatable="false">Your music</string>
+    <string name="personal_group_listening" translatable="false">Listening</string>
+    <string name="personal_group_app" translatable="false">App</string>
+    <plurals name="personal_snooze" translatable="false">
+        <item quantity="one">Snooze for %1$d day</item>
+        <item quantity="other">Snooze for %1$d days</item>
+    </plurals>
+    <plurals name="personal_stars" translatable="false">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <plurals name="personal_songs" translatable="false">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="personal_days" translatable="false">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="personal_duplicates_removed" translatable="false">
+        <item quantity="one">%1$d copy removed</item>
+        <item quantity="other">%1$d copies removed</item>
+    </plurals>
+    <plurals name="personal_duplicates_remove" translatable="false">
+        <item quantity="one">Remove %1$d copy</item>
+        <item quantity="other">Remove %1$d copies</item>
+    </plurals>
+    <string-array name="personal_mix_moods" translatable="false">
+        <item>Calm</item>
+        <item>Happy</item>
+        <item>Focus</item>
+        <item>Workout</item>
+        <item>Party</item>
+        <item>Sad</item>
+        <item>Romance</item>
+        <item>Sleep</item>
+        <item>Morning</item>
+        <item>Driving</item>
+        <item>Rainy day</item>
+        <item>Throwback</item>
+    </string-array>
+    <plurals name="personal_playlists" translatable="false">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
+
+    <string name="personal_sound" translatable="false">Sound</string>
+    <string name="personal_sound_untouched" translatable="false">Your DAC is getting the music untouched right now, so nothing on this page can change it.</string>
+    <string name="personal_sound_mood" translatable="false">Speed and room</string>
+    <string name="personal_sound_normal" translatable="false">Normal</string>
+    <string name="personal_sound_slowed" translatable="false">Slowed + reverb</string>
+    <string name="personal_sound_sped" translatable="false">Sped up</string>
+    <string name="personal_sound_pitch" translatable="false">Pitch</string>
+    <string name="personal_sound_semitones" translatable="false">%1$s semitones</string>
+    <string name="personal_sound_reverb" translatable="false">Reverb</string>
+    <string name="personal_sound_headphones" translatable="false">Headphones</string>
+    <string name="personal_sound_crossfeed" translatable="false">Softer stereo</string>
+    <string name="personal_sound_crossfeed_subtitle" translatable="false">Lets each ear hear a little of the other side, like speakers do. Easier on long listening.</string>
+    <string name="personal_sound_mono" translatable="false">Mono</string>
+    <string name="personal_sound_mono_subtitle" translatable="false">The same sound in both ears. For one earbud, or one good ear.</string>
+    <string name="personal_sound_devices" translatable="false">Per device</string>
+    <string name="personal_sound_own" translatable="false">Own sound for %1$s</string>
+    <string name="personal_sound_own_subtitle" translatable="false">What you set while it plays comes back whenever it connects.</string>
+    <string name="personal_sound_no_device" translatable="false">Play something, and the device you hear it on shows up here.</string>
+    <string name="personal_curves" translatable="false">Headphone correction</string>
+    <string name="personal_curves_subtitle" translatable="false">Evens out what your headphones get wrong</string>
+    <string name="personal_curve" translatable="false">Parametric equalizer</string>
+    <string name="personal_curve_own" translatable="false">My equalizer</string>
+    <string name="personal_curve_none" translatable="false">No correction</string>
+    <string name="personal_curve_find" translatable="false">Find your headphones</string>
+    <string name="personal_curve_find_subtitle" translatable="false">Measured corrections for thousands of headphones, from the free AutoEq project.</string>
+    <string name="personal_curve_failed" translatable="false">Could not get that. Check your connection, or try another file.</string>
+    <string name="personal_curve_not_found" translatable="false">Not on the list. Try fewer words.</string>
+    <string name="personal_curve_by" translatable="false">Measured by %1$s</string>
+    <string name="personal_curve_make" translatable="false">Make your own</string>
+    <string name="personal_curve_file" translatable="false">From a file</string>
+    <string name="personal_curve_hz" translatable="false">Frequency</string>
+    <string name="personal_curve_gain" translatable="false">Gain</string>
+    <string name="personal_curve_q" translatable="false">Narrowness</string>
+    <string name="personal_curve_add" translatable="false">Add a filter</string>
+    <string name="personal_curve_delete" translatable="false">Delete this equalizer</string>
+    <string name="personal_curve_bell" translatable="false">Bell</string>
+    <string name="personal_curve_low" translatable="false">Low shelf</string>
+    <string name="personal_curve_high" translatable="false">High shelf</string>
+    <string name="personal_edit" translatable="false">Edit</string>
+    <string name="personal_visualizer" translatable="false">Visualizer</string>
+    <string name="personal_look_bars" translatable="false">Bars</string>
+    <string name="personal_look_wave" translatable="false">Wave</string>
+    <string name="personal_look_ring" translatable="false">Ring</string>
+    <string name="personal_alarm" translatable="false">Wake-up alarm</string>
+    <string name="personal_alarm_ringing" translatable="false">Good morning</string>
+    <string name="personal_alarm_stop" translatable="false">Stop</string>
+    <string name="personal_alarm_snooze" translatable="false">Snooze</string>
+    <string name="personal_alarm_off" translatable="false">The alarm is off</string>
+    <string name="personal_alarm_once" translatable="false">No day picked: it rings once, then switches itself off.</string>
+    <string name="personal_alarm_volume" translatable="false">Volume</string>
+    <string name="personal_alarm_ramp" translatable="false">Time to full volume</string>
+    <string name="personal_alarm_try" translatable="false">Try it now</string>
+    <string name="personal_alarm_try_subtitle" translatable="false">Starts just as it will in the morning</string>
+    <string name="personal_alarm_last" translatable="false">Whatever I played last</string>
+    <string name="personal_alarm_music" translatable="false">Wake me with</string>
+    <string name="personal_alarm_note" translatable="false">If the music can\'t play, for example without a connection, the phone\'s own alarm tone rings instead. Downloaded music is the safest choice.</string>
+    <string name="personal_seconds" translatable="false">%1$d s</string>
+    <string name="personal_off" translatable="false">Off</string>
+    <string name="personal_shortcut_now" translatable="false">Mix for now</string>
+    <string name="personal_relax" translatable="false">Sleep and focus</string>
+    <string name="personal_relax_timer" translatable="false">Stop after</string>
+    <string name="personal_relax_no_timer" translatable="false">Never</string>
+    <string name="personal_relax_sounds" translatable="false">Sounds</string>
+    <string name="personal_relax_note" translatable="false">Blend as many as you like. They play on their own or under your music, and need no connection.</string>
+    <string name="personal_relax_rain" translatable="false">Rain</string>
+    <string name="personal_relax_waves" translatable="false">Waves</string>
+    <string name="personal_relax_wind" translatable="false">Wind</string>
+    <string name="personal_relax_fire" translatable="false">Fireplace</string>
+    <string name="personal_relax_fan" translatable="false">Fan</string>
+    <string name="personal_relax_brown" translatable="false">Deep noise</string>
+    <string name="personal_relax_pink" translatable="false">Soft noise</string>
+    <string name="personal_relax_white" translatable="false">White noise</string>
+    <string name="personal_drive" translatable="false">Driving</string>
+    <string name="personal_drive_say" translatable="false">What would you like to hear?</string>
+    <string name="personal_drive_no_voice" translatable="false">This phone has nothing that takes spoken words.</string>
+    <string name="personal_drive_silent" translatable="false">Nothing playing</string>
+    <string name="personal_drive_back" translatable="false">Previous song</string>
+    <string name="personal_drive_next" translatable="false">Next song</string>
+    <string name="personal_drive_ask" translatable="false">Say a song</string>
+    <string name="personal_drive_note" translatable="false">The screen stays on while this page is open. Set it up before you drive.</string>
+    <string name="personal_nothing_there" translatable="false">No songs there yet.</string>
+    <string name="personal_quiz" translatable="false">Music quiz</string>
+    <string name="personal_quiz_about" translatable="false">Ten clips of songs you have played. Name each one: the faster you are, the more it is worth.</string>
+    <string name="personal_quiz_too_few" translatable="false">Not enough songs to ask about yet. Play twenty or more songs a couple of times each, then come back.</string>
+    <string name="personal_quiz_best" translatable="false">Best so far: %1$d</string>
+    <string name="personal_quiz_start" translatable="false">Start</string>
+    <string name="personal_quiz_points" translatable="false">%1$d points</string>
+    <string name="personal_quiz_right" translatable="false">%1$d of %2$d right</string>
+    <string name="personal_quiz_again" translatable="false">Play again</string>
+    <string name="personal_quiz_songs" translatable="false">The songs</string>
+    <string name="personal_quiz_question" translatable="false">Song %1$d of %2$d</string>
+    <string name="personal_quiz_failed" translatable="false">This clip wouldn\'t play. On to the next one.</string>
+    <string name="personal_quiz_loading" translatable="false">Finding the clip…</string>
+    <string name="personal_quiz_result" translatable="false">See the result</string>
+    <string name="personal_quiz_next" translatable="false">Next song</string>
+    <string name="personal_select" translatable="false">Choose songs</string>
+    <string name="personal_select_hint" translatable="false">Tap the songs you want</string>
+    <string name="personal_select_none" translatable="false">Select none</string>
+    <string name="personal_select_love" translatable="false">Rate 5 stars</string>
+    <string name="personal_list_failed" translatable="false">Could not load the songs. Check your connection.</string>
+    <string name="personal_list_more" translatable="false">Organise and share</string>
+    <string name="personal_home_screen" translatable="false">Put on the home screen</string>
+    <string name="personal_pin_play" translatable="false">Plays when tapped</string>
+    <string name="personal_pin_shuffle" translatable="false">Shuffles when tapped</string>
+    <string name="personal_pin_open" translatable="false">Opens when tapped</string>
+    <string name="personal_file_save" translatable="false">Save as a file</string>
+    <string name="personal_file_m3u" translatable="false">Playlist file</string>
+    <string name="personal_file_m3u_subtitle" translatable="false">M3U, read by most music players</string>
+    <string name="personal_file_csv" translatable="false">Table</string>
+    <string name="personal_file_csv_subtitle" translatable="false">CSV, for spreadsheets and playlist movers</string>
+    <string name="personal_file_saved" translatable="false">Saved</string>
+    <string name="personal_file_failed" translatable="false">Could not save the file</string>
+    <string name="personal_import" translatable="false">Playlist from a file</string>
+    <string name="personal_import_about" translatable="false">Bring a playlist over from another app: an M3U or CSV file, or a text file with one “Artist - Title” on each line. Every song is looked up and saved as a playlist on this phone.</string>
+    <string name="personal_import_name" translatable="false">Name for the playlist</string>
+    <string name="personal_import_untitled" translatable="false">Imported playlist</string>
+    <string name="personal_import_pick" translatable="false">Choose a file</string>
+    <string name="personal_import_progress" translatable="false">%1$d of %2$d</string>
+    <string name="personal_import_unread" translatable="false">No songs found in that file.</string>
+    <string name="personal_import_missing" translatable="false">Not found. Tap to search yourself.</string>
+    <string name="personal_keep" translatable="false">Smart downloads</string>
+    <string name="personal_keep_songs" translatable="false">Keep on this phone</string>
+    <string name="personal_keep_here" translatable="false">%1$d downloaded this way</string>
+    <string name="personal_keep_note" translatable="false">Keeps the songs you play most ready for when you have no connection. It checks about once a day, on Wi-Fi only, and removes the ones you stopped playing. Songs you downloaded yourself are never touched.</string>
+    <string name="personal_keep_now" translatable="false">Check now</string>
+    <string name="personal_keep_no_wifi" translatable="false">Waiting for Wi-Fi.</string>
+    <string name="personal_credits" translatable="false">Who made this song</string>
+    <string name="personal_credits_subtitle" translatable="false">Writers, producers, samples and covers</string>
+    <string name="personal_credits_looking" translatable="false">Asking MusicBrainz…</string>
+    <string name="personal_credits_failed" translatable="false">Could not reach MusicBrainz. It is often busy; try again in a moment.</string>
+    <string name="personal_credits_none" translatable="false">Nobody has written the credits of this song down yet.</string>
+    <string name="personal_credits_cover" translatable="false">This is a cover of somebody else\'s song.</string>
+    <string name="personal_credits_people" translatable="false">Made by</string>
+    <string name="personal_credits_samples" translatable="false">Borrows from</string>
+    <string name="personal_credits_sampled_by" translatable="false">Borrowed by</string>
+    <string name="personal_credits_source" translatable="false">From MusicBrainz, a free encyclopedia written by music fans.</string>
+    <string name="personal_share_any" translatable="false">Share for any music app</string>
+    <string name="personal_share_any_subtitle" translatable="false">A link that opens in whatever app your friend uses</string>
+    <string name="personal_preview" translatable="false">Preview</string>
+    <string name="personal_preview_loading" translatable="false">Loading preview…</string>
+    <string name="personal_preview_stop" translatable="false">Stop preview</string>
+    <string name="personal_preview_failed" translatable="false">Preview didn\'t play</string>
+    <string name="personal_dj" translatable="false">DJ voice</string>
+    <string name="personal_dj_subtitle" translatable="false">Your phone\'s own voice says a line every few songs</string>
+    <string name="personal_dj_morning" translatable="false">Good morning. Let\'s start with %1$s, by %2$s.</string>
+    <string name="personal_dj_afternoon" translatable="false">Good afternoon. Here is %1$s, by %2$s.</string>
+    <string name="personal_dj_evening" translatable="false">Good evening. We begin with %1$s, by %2$s.</string>
+    <string name="personal_dj_favourite" translatable="false">One you gave five stars. %1$s, by %2$s.</string>
+    <string name="personal_dj_more" translatable="false">More from %1$s. This one is called %2$s.</string>
+    <string name="personal_dj_was" translatable="false">That was %1$s. Now, %2$s, by %3$s.</string>
+    <string name="personal_dj_next" translatable="false">Coming up, %1$s, by %2$s.</string>
 </resources>

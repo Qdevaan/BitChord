@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.navigation
 
+import com.music.bitchord.personal.ui.PersonalPage
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import com.music.bitchord.data.model.HomeShelf
@@ -53,6 +54,9 @@ sealed interface AppRoute {
 
     /** A Settings choice with more options than its row can show, as a page. */
     data class SettingsChoice(val choice: SettingsChoiceKind) : AppRoute
+
+    /** A page of the personal build; [arg] says which one of several, where there are several. */
+    data class Personal(val page: PersonalPage, val arg: String? = null) : AppRoute
 
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute

@@ -6,6 +6,12 @@
     <!-- Tells Wi-Fi from mobile data, so the matching quality ceiling applies. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The wake-up alarm, to the minute, and set again after a restart. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The lock screen player starts from the background when the screen turns off. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -73,6 +79,10 @@
     <!-- Android Auto's car-connection provider: whether the phone is in a car. See PlaybackService.inCar. -->
     <queries>
         <provider android:authorities="androidx.car.app.connection" />
+        <!-- The phone's own voice, for the spoken lines between songs. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -401,6 +411,27 @@
 
 
 
+
+        <!-- The wake-up alarm: set with the phone's alarm clock, rung by a service of its own. -->
+        <receiver
+            android:name=".personal.WakeAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".personal.WakeAlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <!-- Rain, waves and the like, made on the phone, under the music or without any. -->
+        <service
+            android:name=".personal.RelaxService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <service
             android:name=".playback.PlaybackService"

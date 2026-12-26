@@ -1,5 +1,10 @@
 package com.music.bitchord.ui
 
+import com.music.bitchord.personal.PersonalStores
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.conflate
+import com.music.bitchord.personal.SmartPlaylists
+import com.music.bitchord.personal.SmartPages
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -1635,6 +1640,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Resume or roll back an account switch that died mid-flight.
         recoverPendingAccountTransition()
         viewModelScope.launch {
+            // An open self-filling playlist follows the ratings, tags and rules it is made of.
+            merge(PersonalStores.songBook.state.drop(1), PersonalStores.smart.state.drop(1)).conflate().collect {
+                _detailStack.value.filter { SmartPlaylists.isSmart(it.browseId) }.forEach { reloadLocalDetail(it.browseId) }
+                delay(500)
+            }
+        }
+        viewModelScope.launch {
             // drop(1): the current value is just the count so far, not a play.
             PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
         }
@@ -2974,7 +2986,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     ?.let { BrowseType.ALBUM }
                     ?: BrowseType.PLAYLIST
             browseId.startsWith(LocalGroups.PREFIX) -> LocalGroups.typeOf(browseId) ?: fallback
-            browseId.startsWith(OfflinePlaylists.PREFIX) -> BrowseType.PLAYLIST
+            browseId.startsWith(OfflinePlaylists.PREFIX) || SmartPlaylists.isSmart(browseId) -> BrowseType.PLAYLIST
             browseId.startsWith("UC") -> BrowseType.ARTIST
             browseId.startsWith("MPREb") || browseId.startsWith("VLOLAK") || browseId.startsWith("OLAK") -> BrowseType.ALBUM
             browseId.startsWith("VL") || browseId.startsWith("PL") -> BrowseType.PLAYLIST
@@ -3105,6 +3117,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Named by the store rather than by whatever opened it, which
             // may be a "Playing from" label from before a rename.
             OfflinePlaylists.get(browseId)?.let { name = it.title }
+            if (SmartPlaylists.isSmart(browseId)) SmartPages.title(browseId)?.let { name = it }
             val local = localPageState(browseId)
             // Reopened by id alone — the player's "Playing from" — a page off
             // the device arrives with only its title, and offline nothing from
@@ -3380,6 +3393,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(browseId)?.let { playlist ->
             return nonEmpty(playlist.songs) { text(R.string.spotify_import_empty_playlist) }
+        }
+        if (SmartPlaylists.isSmart(browseId)) {
+            return nonEmpty(SmartPages.songs(browseId)) { text(R.string.personal_smart_empty) }
         }
         remoteLibrary(browseId)?.let { return remoteSongsState(it) }
         LocalGroups.folderOf(browseId)?.let { folderId ->

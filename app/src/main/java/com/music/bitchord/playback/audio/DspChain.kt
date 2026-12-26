@@ -2,6 +2,7 @@ package com.music.bitchord.playback.audio
 
 import android.util.Log
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.personal.PersonalSoundProcessor
 import com.music.bitchord.playback.EqualizerProcessor
 import com.music.bitchord.playback.KaraokeProcessor
 import com.music.bitchord.playback.LoudnessProcessor
@@ -39,6 +40,8 @@ class DspChain(
     val loudness: LoudnessProcessor = LoudnessProcessor(),
     /** First: the vocal mask was computed from the track as decoded, before any shaping. */
     val karaoke: KaraokeProcessor = KaraokeProcessor(),
+    /** After the equalizer, whose curve is the same kind of thing: the listener's, for the whole session. */
+    val personal: PersonalSoundProcessor = PersonalSoundProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -49,6 +52,7 @@ class DspChain(
         karaoke.configure(sampleRate, channelCount)
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
+        personal.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
     }
@@ -85,6 +89,7 @@ class DspChain(
         karaoke.process(block)
         spatial.process(block)
         equalizer.process(block)
+        personal.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
         // see; the loudness stage's limiter is what catches whatever survives.
@@ -95,6 +100,7 @@ class DspChain(
             spatialEnabled = spatial.enabled,
             transitionFiltering = transition.isFiltering,
             echoEngaged = transition.isEchoing,
+            personalShaping = personal.isShaping,
         )
 
         loudness.process(block)
@@ -105,6 +111,7 @@ class DspChain(
         karaoke.flush()
         spatial.flush()
         equalizer.flush()
+        personal.flush()
         transition.flush()
         loudness.flush()
     }
@@ -114,6 +121,7 @@ class DspChain(
         karaoke.reset()
         spatial.reset()
         equalizer.reset()
+        personal.reset()
         transition.reset()
         loudness.reset()
     }
@@ -129,4 +137,5 @@ internal fun dspNeedsLimiter(
     spatialEnabled: Boolean,
     transitionFiltering: Boolean,
     echoEngaged: Boolean,
-): Boolean = equalizerShaping || spatialEnabled || transitionFiltering || echoEngaged
+    personalShaping: Boolean = false,
+): Boolean = equalizerShaping || spatialEnabled || transitionFiltering || echoEngaged || personalShaping

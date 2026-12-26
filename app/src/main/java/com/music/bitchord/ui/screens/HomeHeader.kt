@@ -81,31 +81,35 @@ fun KeepListening(
             KeepListeningCard(song, next, isPlaying, position, durationMs, onOpen, onPlayPause)
             Spacer(Modifier.height(10.dp))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            actions.forEach { action ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(ACTION_SHAPE)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .clickable(onClick = action.onClick)
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                ) {
-                    Icon(
-                        action.icon,
-                        contentDescription = null,
-                        tint = coverAccent(),
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Text(
-                        text = action.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            actions.chunked(ACTIONS_IN_A_ROW).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { action ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(ACTION_SHAPE)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .clickable(onClick = action.onClick)
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                        ) {
+                            Icon(
+                                action.icon,
+                                contentDescription = null,
+                                tint = coverAccent(),
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Text(
+                                text = action.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -241,3 +245,5 @@ fun DiscoverHeader(mixes: Boolean, onChange: (mixes: Boolean) -> Unit) {
 private val CARD_SHAPE = RoundedCornerShape(28.dp)
 private val ART_SHAPE = RoundedCornerShape(18.dp)
 private val ACTION_SHAPE = RoundedCornerShape(20.dp)
+
+private const val ACTIONS_IN_A_ROW = 3

@@ -79,6 +79,12 @@ class QueueWindow(
     private var logicalCursor: Int = -1
     private var currentIndex: Int? = null
     private var shuffled: Boolean = false
+
+    /**
+     * Puts canonical indices in a shuffled order of the owner's own making, in
+     * place of pure chance. Has to return every index it is given, once.
+     */
+    var arrange: ((List<Int>, Random) -> List<Int>)? = null
     private var activeCycleId: Long = 0L
     private val consumed = LinkedHashSet<Int>()
     private var lastCycleFinal: Int? = null
@@ -598,17 +604,19 @@ class QueueWindow(
         }
     }
 
+    private fun arranged(indices: List<Int>, random: Random): List<Int> =
+        arrange?.invoke(indices, random) ?: indices.shuffled(random)
+
     private fun shuffledOrderAnchoredAt(anchor: Int, cycle: Long): IntArray {
         val rest = (0 until canonicalCount).filter { it != anchor }
-            .shuffled(Random(seedForCycle(cycle)))
+            .let { arranged(it, Random(seedForCycle(cycle))) }
         return (listOf(anchor) + rest).toIntArray()
     }
 
     private fun orderForCycle(cycle: Long, previousFinal: Int?): IntArray {
         if (!shuffled) return IntArray(canonicalCount) { it }
 
-        val result = (0 until canonicalCount).toMutableList()
-        result.shuffle(Random(seedForCycle(cycle)))
+        val result = arranged((0 until canonicalCount).toList(), Random(seedForCycle(cycle))).toMutableList()
         if (canonicalCount >= 2 && previousFinal != null && result.firstOrNull() == previousFinal) {
             val swapWith = result.indexOfFirst { it != previousFinal }
             if (swapWith >= 0) {

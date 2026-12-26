@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.personal.ui.PersonalSheets
+import com.music.bitchord.personal.ui.PersonalSheetKind
+import com.music.bitchord.personal.PlaylistCard
 import com.music.bitchord.ui.icons.SfIcons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -260,6 +263,19 @@ fun BrowseActionsMenu(
                     stringResource(if (isPinned) R.string.unpin else R.string.pin),
                     onClick = it,
                 )
+            }
+            val listId = target.browseId?.takeIf { target.type == BrowseType.PLAYLIST || target.type == BrowseType.ALBUM }
+            if (listId != null) {
+                ActionRow(SfIcons.Sliders, stringResource(R.string.personal_list_more)) {
+                    PersonalSheets.open(
+                        PersonalSheetKind.AboutList(
+                            listId,
+                            PlaylistCard(target.title, target.subtitle, target.thumbnailUrl),
+                            isPlaylist = target.type == BrowseType.PLAYLIST,
+                            canEdit = onRename != null,
+                        ),
+                    )
+                }
             }
             if (onRename != null) {
                 ActionRow(SfIcons.Pencil, stringResource(R.string.rename)) {

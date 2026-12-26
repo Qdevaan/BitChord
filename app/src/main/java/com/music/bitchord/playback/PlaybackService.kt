@@ -1,5 +1,9 @@
 package com.music.bitchord.playback
 
+import com.music.bitchord.personal.DjVoice
+import com.music.bitchord.personal.PersonalPlayback
+import com.music.bitchord.personal.SongPreview
+import com.music.bitchord.personal.Personal
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -822,6 +826,14 @@ class PlaybackService : MediaLibraryService() {
      * Paired to the players through [activeFilter]'s role rather than tracked
      * as roles of their own: see [activeLoudness].
      */
+    /** Songs' own speed, start and end, the pitch, and the songs never to play. */
+    private val personalPlayback = PersonalPlayback(
+        scope = scope,
+        session = { player },
+        eachPlayer = { body -> eachPlayer(body) },
+        transitioning = { crossfade?.isTransitioning() == true },
+    )
+
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val karaokeA = KaraokeProcessor()
@@ -1301,7 +1313,7 @@ class PlaybackService : MediaLibraryService() {
 
             val song = exoPlayer.currentMediaItem?.toSong()
             val durationMs = exoPlayer.duration.takeIf { it > 0 }
-            scrobbleManager?.onPlayerStateChanged(isPlaying, song, durationMs)
+            scrobbleManager?.onPlayerStateChanged(isPlaying, song?.takeIf(Personal::leavesTrace), durationMs)
 
             // The listening record has to be told a pause happened, not merely
             // stop being told about play: its sampler measures the gap between
@@ -2303,6 +2315,7 @@ class PlaybackService : MediaLibraryService() {
             DsdExtractorsFactory(),
         )
             .setLoadErrorHandlingPolicy(PermanentAwareLoadErrorPolicy())
+        SongPreview.sources = mediaSourceFactory
         // The watch, when it is the speaker, reads tracks through this same chain.
         WearBridge.attachStreams(AudioCache.playbackFactory(defaultDataSourceFactory))
 
@@ -3095,7 +3108,7 @@ class PlaybackService : MediaLibraryService() {
             // The listener's speed, not the active player's: straight after an
             // Advanced Automix blend the active player is still easing off its
             // beatmatch stretch, and copying that would keep it for good.
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setPlaybackSpeed(Personal.speedFor(mediaId))
             standbyPlayer.volume = 0f
             standbyPlayer.setMediaItems(newItems, currentIndex, alignedStartPos)
             spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
@@ -4092,6 +4105,7 @@ class PlaybackService : MediaLibraryService() {
         // A fresh seed per start: the default one is fixed, which gave the
         // same album the same "shuffled" order every time it was played.
         val window = QueueWindow(registered.songs.size, shuffleSeed = Random.nextLong())
+            .apply { arrange = { indices, random -> Personal.shuffled(indices, random) { registered.songs[it] } } }
             .startAt(selectedIndex, shuffle)
 
         boundedContinuationJob?.cancel()
@@ -4199,7 +4213,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 failures = 0
                 val source = boundedContextSource
-                val songs = page.songs.map { song ->
+                val songs = Personal.gate().filter(page.songs).map { song ->
                     if (source == null) song else song.copy(
                         queueTier = QueueTier.CONTEXT,
                         playbackSource = source.title,
@@ -4888,7 +4902,7 @@ class PlaybackService : MediaLibraryService() {
     )
 
     private fun registerCurrentPlay() {
-        player?.currentMediaItem?.mediaId?.let(PlaybackTracker::onPlaying)
+        player?.currentMediaItem?.takeIf { Personal.leavesTrace(it.toSong()) }?.mediaId?.let(PlaybackTracker::onPlaying)
     }
 
     /**
@@ -5060,7 +5074,7 @@ class PlaybackService : MediaLibraryService() {
         val newSong = mediaItem?.toSong()
         val durationMs = exoPlayer.duration.takeIf { it > 0 }
         if (exoPlayer.isPlaying) {
-            scrobbleManager?.onSongStart(newSong, durationMs)
+            scrobbleManager?.onSongStart(newSong?.takeIf(Personal::leavesTrace), durationMs)
         }
 
         // ListenBrainz: submit finished for old song, playing_now for new song.
@@ -5127,6 +5141,7 @@ class PlaybackService : MediaLibraryService() {
         publishWidgetState()
         loadLyricsForCurrentTrack()
         if (exoPlayer.isPlaying) startLyricsTicker()
+        personalPlayback.onTrack(mediaItem, reason, alreadyAudible)
     }
 
     /** The background hunt for a better copy of whatever is playing. */
@@ -8346,7 +8361,7 @@ class PlaybackService : MediaLibraryService() {
                     // reading the position. This loop is the only place in the app
                     // that ticks exactly while audio is coming out, which is what
                     // makes it the right place to count from.
-                    player.currentMediaItem?.toSong()?.let {
+                    player.currentMediaItem?.toSong()?.takeIf(Personal::leavesTrace)?.let {
                         ListeningRecorder.onSample(it, player.duration)
                     }
                     // Only two primitive preference values. Queue JSON is
@@ -8371,7 +8386,7 @@ class PlaybackService : MediaLibraryService() {
                     // (it follows the receiver), and the receiver knows the real length.
                     val playingRemotely = speakers.isPlaying
                     if (playingRemotely) {
-                        player?.currentMediaItem?.toSong()?.let {
+                        player?.currentMediaItem?.toSong()?.takeIf(Personal::leavesTrace)?.let {
                             val length = speakers.durationMs.takeIf { d -> d != C.TIME_UNSET && d > 0 }
                                 ?: (player?.duration ?: 0L)
                             ListeningRecorder.onSample(it, length)
@@ -8620,7 +8635,8 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applySettings(player: ExoPlayer) {
         player.skipSilenceEnabled = AppSettings.skipSilence.value
-        player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        player.setPlaybackSpeed(Personal.speedFor(player.currentMediaItem?.mediaId))
+        personalPlayback.adopt(player)
         // Restore persisted shuffle and repeat states on startup. Assign both
         // values: Android can destroy and recreate the service while retaining
         // this process, so QueueShuffle's process-wide object may still hold
@@ -9049,9 +9065,10 @@ class PlaybackService : MediaLibraryService() {
             // raw value over it would drop the incoming track back to its own
             // tempo halfway through a blend. The controller re-reads the setting
             // when it restores the rate, so the change still lands.
+            personalPlayback.start()
             AppSettings.playbackSpeed.collect { speed ->
                 if (crossfade?.isTransitioning() == true) return@collect
-                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
+                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(Personal.speedFor(it.currentMediaItem?.mediaId)) }
             }
         }
         scope.launch {
@@ -9166,9 +9183,8 @@ class PlaybackService : MediaLibraryService() {
      * the YouTube stream alongside the substitute lookup rather than only when
      * one fails — see [StreamResolver.loudnessDbFor]'s own doc.
      */
-    private fun loudnessGainFor(mediaId: String): Float = loudnessGainMb(mediaId)
-        ?.let { 10.0.pow(it / 2000.0).toFloat() }
-        ?: 1f
+    private fun loudnessGainFor(mediaId: String): Float = Personal.gainFor(mediaId) *
+        (loudnessGainMb(mediaId)?.let { 10.0.pow(it / 2000.0).toFloat() } ?: 1f)
 
     private fun loudnessGainMb(mediaId: String?): Int? {
         if (!AppSettings.loudnessNormalization.value) return null
@@ -9463,6 +9479,7 @@ class PlaybackService : MediaLibraryService() {
     private fun pushDiscordPresence(exoPlayer: ExoPlayer) {
         val rpc = discordRpc ?: return
         val song = exoPlayer.currentMediaItem?.toSong() ?: return
+        if (!Personal.leavesTrace(song)) return
         // Read on the main thread, before the push is handed to IO: by the time
         // a coroutine gets to run, the queue may have moved on, and ExoPlayer's
         // state is only legal to read from the thread it was built on.
@@ -9479,7 +9496,7 @@ class PlaybackService : MediaLibraryService() {
         // track that had already been put back on the listener's own tempo.
         // The setting is what the track plays at for all but the handoff, so
         // it is both the honest tag and the right divisor for the countdown.
-        val speed = AppSettings.playbackSpeed.value
+        val speed = Personal.speedFor(song.videoId)
         val audioQuality = discordAudioQualityLine(NerdStats.current.value)
             .takeIf { AppSettings.discordShowAudioQuality.value }
 
@@ -9526,6 +9543,7 @@ class PlaybackService : MediaLibraryService() {
      * stays a no-op whenever ListenBrainz is switched off.
      */
     private fun submitListenBrainzFinished(song: Song, startMs: Long, durationMs: Long?) {
+        if (!Personal.leavesTrace(song)) return
         val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
@@ -9544,6 +9562,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Sends a ListenBrainz "now playing" update for the current track. */
     private fun submitListenBrainzPlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
+        if (!Personal.leavesTrace(song)) return
         val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
@@ -9559,6 +9578,7 @@ class PlaybackService : MediaLibraryService() {
      * its server, username or API key is missing.
      */
     private fun submitResonanceFinished(song: Song, startMs: Long, durationMs: Long?) {
+        if (!Personal.leavesTrace(song)) return
         if (!isResonanceScrobbling()) return
         val endMs = System.currentTimeMillis()
         scope.launch {
@@ -9575,6 +9595,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** Sends a Resonance "now playing" update for the current track. */
     private fun submitResonancePlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
+        if (!Personal.leavesTrace(song)) return
         if (!isResonanceScrobbling()) return
         val server = AppSettings.resonanceServer.value
         val username = AppSettings.resonanceUsername.value
@@ -9696,6 +9717,8 @@ class PlaybackService : MediaLibraryService() {
         invalidateQueueUndo()
         queueUndoRestoreBatch = null
         queueUndoMutationSettled = null
+        SongPreview.sources = null
+        DjVoice.release()
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()
         com.music.bitchord.connect.LanConnect.releaseSpeaker()
@@ -12173,7 +12196,7 @@ class PlaybackService : MediaLibraryService() {
      * The car's progress bar runs up to about a second behind until the next skip or seek.
      */
     private fun carSpeed(parameters: PlaybackParameters): PlaybackParameters =
-        if (inCar) parameters.withSpeed(AppSettings.playbackSpeed.value) else parameters
+        if (inCar) parameters.withSpeed(Personal.speedFor(player?.currentMediaItem?.mediaId)) else parameters
 
     /** A remote cover swapped for [CarArtworkProvider]'s, the only kind a car's browse screen draws. */
     /**

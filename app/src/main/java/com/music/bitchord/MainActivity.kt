@@ -1,5 +1,21 @@
 package com.music.bitchord
 
+import com.music.bitchord.personal.SmartPlaylists
+import com.music.bitchord.personal.ui.PersonalActions
+import com.music.bitchord.personal.ui.PersonalPage
+import com.music.bitchord.personal.ui.PersonalPageHost
+import com.music.bitchord.personal.ui.PersonalSheetHost
+import com.music.bitchord.personal.ui.PersonalRequests
+import com.music.bitchord.personal.Shortcuts
+import com.music.bitchord.personal.ui.PersonalSheets
+import com.music.bitchord.personal.ui.LibraryPlaylists
+import com.music.bitchord.personal.ui.folderLinks
+import com.music.bitchord.personal.ui.libraryPlaylistItems
+import com.music.bitchord.personal.ui.personalPageTitle
+import com.music.bitchord.personal.ui.personalRouteOf
+import com.music.bitchord.personal.ui.withoutFoldered
+import com.music.bitchord.ui.screens.YouGroup
+import com.music.bitchord.personal.Personal
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import com.music.bitchord.ui.theme.FollowCoverAccent
@@ -473,6 +489,7 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        Shortcuts.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -581,6 +598,7 @@ class MainActivity : AppCompatActivity() {
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
+        Shortcuts.consume(intent)
     }
 }
 
@@ -1657,8 +1675,11 @@ private fun BitChordApp(
         // A Spotify page lists songs it has not found on YouTube Music yet (or
         // never will); those can't be queued, so play the rest in their order.
         if (allSongs.getOrNull(allIndex)?.isUnresolvedSpotify == true) return
-        val songs = allSongs.filterNot { it.isUnresolvedSpotify }
-        val index = songs.indexOf(allSongs.getOrNull(allIndex)).coerceAtLeast(0)
+        // The song tapped plays whatever has been said about it; the rest have to be allowed.
+        val tapped = allSongs.getOrNull(allIndex)
+        val gate = Personal.gate()
+        val songs = allSongs.filterNot { it.isUnresolvedSpotify || (it !== tapped && !gate.allows(it)) }
+        val index = songs.indexOf(tapped).coerceAtLeast(0)
         playRequestGeneration++
         activeRadioSeed = null
         scope.launch {
@@ -2368,6 +2389,10 @@ private fun BitChordApp(
                 navigator.push(AppRoute.Spotify)
                 return@let
             }
+            personalRouteOf(id)?.let {
+                navigator.push(it)
+                return@let
+            }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
             }
@@ -2583,6 +2608,39 @@ private fun BitChordApp(
             false
         }
     }
+
+    fun personalActions() = PersonalActions(
+        player = { controller },
+        play = { songs, index, from -> playFrom(songs, index, QueueSource(from, PlaybackSourceType.BROWSE)) },
+        openList = { id, title ->
+            val otherwise = if (id.startsWith("local:")) BrowseType.OTHER else BrowseType.PLAYLIST
+            viewModel.openDetail(id, title, type = viewModel.browseTypeOf(id, otherwise))
+        },
+        openAlbum = { id, title, artist, art -> viewModel.openDetail(id, title, artist, art, BrowseType.ALBUM) },
+        open = { navigator.push(it) },
+        songMenu = openSongMenu,
+        search = { words ->
+            dismissPlayer()
+            navigator.clear()
+            viewModel.closeDetail()
+            selectedTab = TAB_SEARCH
+            if (words.isNotEmpty()) viewModel.searchFor(words)
+        },
+        playNext = playSongsNext,
+        queue = addSongsToQueue,
+        addToPlaylists = { songs -> scope.launch { performQueueBulkAction(songs, QueueBulkAction.PLAYLIST) } },
+        download = { songs -> scope.launch { performQueueBulkAction(songs, QueueBulkAction.DOWNLOAD) } },
+        reloadList = { id ->
+            if (id.startsWith("local:")) {
+                viewModel.reloadLocalDetail(id)
+            } else {
+                detail?.takeIf { it.browseId == id }?.let { page ->
+                    viewModel.closeDetail()
+                    viewModel.openDetail(id, page.title, page.subtitle, page.thumbnailUrl, page.type)
+                }
+            }
+        },
+    )
 
     // Content padding leaves room for the frosted bar above and the tab bar
     // (plus mini player) below, so nothing is ever trapped under the glass.
@@ -3390,6 +3448,19 @@ private fun BitChordApp(
                                     onChosen = { navigator.pop() },
                                     contentPadding = listPadding,
                                 )
+                            } else if (pageRoute is AppRoute.Personal) {
+                                PersonalPageHost(
+                                    page = pageRoute.page,
+                                    arg = pageRoute.arg,
+                                    actions = personalActions(),
+                                    playlists = LibraryPlaylists(
+                                        items = libraryPlaylistItems(libraryState) + localPlaylistItems,
+                                        open = onLibraryItemClick,
+                                        menu = onBrowseLongPress,
+                                    ),
+                                    onBack = { navigator.pop() },
+                                    contentPadding = listPadding,
+                                )
                             } else if (pageRoute is AppRoute.SettingsChoice) {
                                 SettingsChoicePage(
                                     choice = pageRoute.choice,
@@ -4053,7 +4124,7 @@ private fun BitChordApp(
                                 )
                                 else -> LibraryScreen(
                                     signedIn = signedIn,
-                                    state = libraryState,
+                                    state = withoutFoldered(libraryState),
                                     listState = libraryListState,
                                     onShelfItemClick = onLibraryItemClick,
                                     // Every shelf here has a menu behind it now — the account's
@@ -4072,8 +4143,8 @@ private fun BitChordApp(
                                     onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
                                     pullState = libraryPull,
                                     contentPadding = listPadding,
-                                    links = libraryLinks(),
-                                    deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                    links = libraryLinks() + folderLinks(),
+                                    deviceItems = libraryDeviceItems(downloadedReleases) + withoutFoldered(localPlaylistItems),
                                 )
                             }
                         }
@@ -4201,6 +4272,7 @@ private fun BitChordApp(
                             is AppRoute.SettingsSection -> stringResource(route.category.title)
                             is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                             AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+                            is AppRoute.Personal -> personalPageTitle(route)
                             AppRoute.Replay -> stringResource(R.string.replay)
                             null -> when {
                                 detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
@@ -5827,6 +5899,17 @@ private fun BitChordApp(
                 },
             )
         }
+        Isolated {
+            PersonalSheetHost(personalActions())
+            PersonalRequests(personalActions())
+            // Raised from a menu, a sheet takes the menu's place.
+            LaunchedEffect(PersonalSheets.current) {
+                if (PersonalSheets.current != null) {
+                    songActions = null
+                    browseActions = null
+                }
+            }
+        }
         // In a recompose scope of its own, as the track menu's is.
         Isolated {
             // Rename is a text field and a keyboard, which have no place on a menu
@@ -6740,7 +6823,7 @@ private fun SongSort.localizedLabel(): String = when (this) {
 private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
-        !startsWith(OfflinePlaylists.PREFIX)
+        !startsWith(OfflinePlaylists.PREFIX) && !SmartPlaylists.isSmart(this)
 
 /**
  * Whether [videoId] is the track playing, and is known to be playing YouTube's
@@ -6843,16 +6926,47 @@ private val BAR_TABS = intArrayOf(TAB_HOME, TAB_EXPLORE, TAB_LIBRARY, TAB_YOU)
 private fun barIndexOf(tab: Int): Int =
     BAR_TABS.indexOf(if (tab == TAB_RADIO) TAB_EXPLORE else tab).coerceAtLeast(0)
 
-/** The pages the You tab leads to. */
+/** The pages the You tab leads to, in the groups they are shown in. */
 @Composable
-private fun youTiles(open: (AppRoute) -> Unit): List<YouTile> = listOf(
-    YouTile(SfIcons.History, stringResource(R.string.history)) { open(AppRoute.History) },
-    YouTile(SfIcons.Tune, stringResource(R.string.equalizer)) { open(AppRoute.Equalizer) },
-    YouTile(SfIcons.Groups, stringResource(R.string.listen_together)) { open(AppRoute.ListenTogether) },
-    YouTile(SfIcons.Dns, stringResource(R.string.sources)) { open(AppRoute.Sources) },
-    YouTile(SfIcons.CloudUpload, stringResource(R.string.drive_backup_title)) { open(AppRoute.DriveBackup) },
-    YouTile(SfIcons.Phone, stringResource(R.string.connect_to_pc)) { open(AppRoute.Connect) },
-)
+private fun youTiles(open: (AppRoute) -> Unit): List<YouGroup> {
+    @Composable
+    fun page(icon: ImageVector, page: PersonalPage) =
+        YouTile(icon, stringResource(page.title)) { open(AppRoute.Personal(page)) }
+    return listOf(
+        YouGroup(
+            stringResource(R.string.personal_group_music),
+            listOf(
+                page(SfIcons.PlaylistPlay, PersonalPage.LISTS),
+                page(SfIcons.AutoAwesome, PersonalPage.MIX),
+                page(SfIcons.Album, PersonalPage.RELEASES),
+                page(SfIcons.FilterAlt, PersonalPage.TASTE),
+                page(SfIcons.Downloaded, PersonalPage.KEEP),
+                page(SfIcons.FileDownload, PersonalPage.IMPORT),
+            ),
+        ),
+        YouGroup(
+            stringResource(R.string.personal_group_listening),
+            listOf(
+                page(SfIcons.StarFill, PersonalPage.GOALS),
+                YouTile(SfIcons.History, stringResource(R.string.history)) { open(AppRoute.History) },
+                page(SfIcons.Tune, PersonalPage.SOUND),
+                page(SfIcons.Performance, PersonalPage.DRIVE),
+                page(SfIcons.Clock, PersonalPage.ALARM),
+                page(SfIcons.Waves, PersonalPage.RELAX),
+                page(SfIcons.PlayCircle, PersonalPage.QUIZ),
+                YouTile(SfIcons.Groups, stringResource(R.string.listen_together)) { open(AppRoute.ListenTogether) },
+            ),
+        ),
+        YouGroup(
+            stringResource(R.string.personal_group_app),
+            listOf(
+                YouTile(SfIcons.Dns, stringResource(R.string.sources)) { open(AppRoute.Sources) },
+                YouTile(SfIcons.CloudUpload, stringResource(R.string.drive_backup_title)) { open(AppRoute.DriveBackup) },
+                YouTile(SfIcons.Phone, stringResource(R.string.connect_to_pc)) { open(AppRoute.Connect) },
+            ),
+        ),
+    )
+}
 
 /** The buttons at the head of Home. */
 @Composable
@@ -6862,6 +6976,8 @@ private fun rememberHomeActions(open: (ShelfItem) -> Unit, push: (AppRoute) -> U
     val downloads = stringResource(R.string.downloads)
     val history = stringResource(R.string.history)
     val moods = stringResource(R.string.personal_moods)
+    val mix = stringResource(R.string.personal_mix)
+    val lists = stringResource(R.string.personal_smart_short)
     fun folder(title: String, id: String) =
         ShelfItem(title = title, subtitle = "", thumbnailUrl = null, videoId = null, browseId = id)
     val likedId = if (signedIn) LIKED_MUSIC_BROWSE_ID else OfflinePlaylists.LIKED_BROWSE_ID
@@ -6869,7 +6985,9 @@ private fun rememberHomeActions(open: (ShelfItem) -> Unit, push: (AppRoute) -> U
         QuickAction(BitChordIcons.HeartFilled, liked) { open(folder(likedTitle, likedId)) },
         QuickAction(BitChordIcons.Download, downloads) { open(folder(downloads, "local:downloads")) },
         QuickAction(SfIcons.History, history) { push(AppRoute.History) },
-        QuickAction(SfIcons.AutoAwesome, moods) { push(AppRoute.Moods) },
+        QuickAction(SfIcons.AutoAwesome, mix) { push(AppRoute.Personal(PersonalPage.MIX)) },
+        QuickAction(SfIcons.PlaylistPlay, lists) { push(AppRoute.Personal(PersonalPage.LISTS)) },
+        QuickAction(SfIcons.Heart, moods) { push(AppRoute.Moods) },
     )
 }
 

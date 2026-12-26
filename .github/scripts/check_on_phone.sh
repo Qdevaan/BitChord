@@ -110,7 +110,8 @@ measure_scrolling() {
   sort -n "$work/frames" | sed -n 2p
 }
 
-# A quiet tone of ten minutes, so playing doesn't depend on the internet
+SONG=file:///sdcard/Music/tone.wav
+# A quiet tone of four minutes, so playing doesn't depend on the internet
 make_song() {
   python3 - "$work/tone.wav" <<'PY'
 import array, math, sys, wave
@@ -123,10 +124,22 @@ with wave.open(sys.argv[1], 'wb') as song:
     song.setnchannels(2)
     song.setsampwidth(2)
     song.setframerate(rate)
-    for _ in range(600):
+    for _ in range(240):
         song.writeframes(second.tobytes())
 PY
-  adb push "$work/tone.wav" /sdcard/Music/tone.wav > /dev/null
+  local i id
+  for i in 1 2 3 4 5; do
+    adb push "$work/tone.wav" /sdcard/Music/tone.wav > /dev/null || true
+    adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1 || true
+    sleep 3
+    id=$(run_on_phone 'content query --uri content://media/external/audio/media --projection _id:_display_name' |
+      sed -n 's/.*_id=\([0-9]*\), _display_name=tone.wav.*/\1/p' | tail -1)
+    if [ -n "$id" ]; then
+      SONG="content://media/external/audio/media/$id"
+      return
+    fi
+  done
+  run_on_phone 'ls -l /sdcard/Music' > "$OUT/no-song.txt" || true
 }
 
 processor_time() {
@@ -140,7 +153,8 @@ measure_playing() {
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
   sleep 8
-  adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tone.wav -t audio/x-wav -n "$ACTIVITY" > /dev/null
+  adb shell pm grant "$PKG" android.permission.READ_MEDIA_AUDIO || true
+  adb shell am start -a android.intent.action.VIEW -d "$SONG" -t audio/x-wav -n "$ACTIVITY" > /dev/null
   sleep 10
   if ! run_on_phone 'dumpsys media_session' | grep -qE 'state=(PLAYING\(3\)|3),'; then
     adb exec-out screencap -p > "$OUT/not-playing.png"
@@ -221,6 +235,13 @@ take_screenshots() {
     shot player-swiped-up
   fi
   adb shell dumpsys media_session > "$OUT/media-session.txt" || true
+  # The personal pages, by the way the app icon's shortcuts open them
+  adb shell input keyevent BACK
+  for screen in LISTS MIX RELEASES TASTE KEEP IMPORT GOALS SOUND CURVES VISUALIZER DRIVE ALARM RELAX QUIZ; do
+    adb shell am start -a com.music.bitchord.personal.SHORTCUT --es does PAGE --es id "$screen" -n "$ACTIVITY" > /dev/null
+    sleep 5
+    shot "page-$screen"
+  done
   adb logcat -d > "$OUT/screens.log"
 }
 

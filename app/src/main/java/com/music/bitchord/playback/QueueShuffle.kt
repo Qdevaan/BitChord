@@ -1,5 +1,6 @@
 package com.music.bitchord.playback
 
+import com.music.bitchord.personal.Personal
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -210,7 +211,7 @@ object QueueShuffle {
         val userQueue = rest.filter { it.queueTier == QueueTier.USER_QUEUE }
         val context = rest.filter { it.queueTier == QueueTier.CONTEXT }
         val shuffledContext = if (context.size > 1) {
-            val s = context.shuffled()
+            val s = Personal.shuffled(context) { it }
             if (s == context) s.drop(1) + s.first() else s
         } else context
         val autoplay = rest.filter { it.queueTier == QueueTier.AUTOPLAY }.shuffled()
@@ -260,7 +261,7 @@ object QueueShuffle {
         val autoplayIndices = upcoming.indices.filter { upcoming[it].queueTier == QueueTier.AUTOPLAY }
 
         val shuffledContext = if (contextIndices.size > 1) {
-            avoidIdentityShuffle(contextIndices, contextIndices.shuffled())
+            avoidIdentityShuffle(contextIndices, Personal.shuffled(contextIndices) { upcoming[it].toSong() })
         } else {
             contextIndices
         }

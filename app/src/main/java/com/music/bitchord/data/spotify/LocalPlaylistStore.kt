@@ -118,6 +118,13 @@ object LocalPlaylistStore {
         persist(updated)
     }
 
+    /** Gives the playlist [id] these songs in place of its own. */
+    fun replaceSongs(id: String, songs: List<Song>) {
+        val updated = _playlists.value.map { if (it.id == id) it.copy(songs = songs) else it }
+        _playlists.value = updated
+        persist(updated)
+    }
+
     fun getPlaylist(id: String): LocalPlaylist? {
         val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
         return _playlists.value.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }
