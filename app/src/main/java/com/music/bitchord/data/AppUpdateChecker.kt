@@ -119,6 +119,7 @@ object AppUpdateChecker {
     )
 
     suspend fun check() = withContext(Dispatchers.IO) {
+        if (!BuildConfig.CHECK_FOR_UPDATES) return@withContext
         runCatching {
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()

@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# Opens the app on an emulated phone and measures how long it takes. Fails if it crashes or freezes, or if it got much
+# slower than the previous version.
+#
+# Usage: check_on_phone.sh <apk> [apk of the previous version]
+# Writes screenshots, logs and results.md to $OUT (default: phone).
+set -euo pipefail
+
+apk="$1"
+previous="${2:-}"
+[ -f "$previous" ] || previous=
+OUT="${OUT:-phone}"
+RUNS="${RUNS:-5}"
+PKG=com.bitchord.personal
+ACTIVITY="$PKG/com.music.bitchord.MainActivity"
+DATA="/data/data/$PKG"
+IMAGE='system-images;android-34;google_apis;x86_64'
+# Without this, avdmanager may save the phone where the emulator doesn't look for it
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+
+work=$(mktemp -d)
+mkdir -p "$OUT" "$ANDROID_AVD_HOME"
+failed=0
+
+start_phone() {
+  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --name-match=kvm
+  (yes || true) | sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+  echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d pixel_7 > /dev/null
+  emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 \
+    -cores 4 > "$OUT/emulator.log" 2>&1 &
+  local emulator_pid=$!
+  sleep 5
+  if ! kill -0 "$emulator_pid" 2> /dev/null; then
+    cat "$OUT/emulator.log"
+    return 1
+  fi
+  timeout 300 adb wait-for-device
+  timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+  adb root > /dev/null
+  adb wait-for-device
+  # Its own setup would use the processor during the first measurements
+  sleep 20
+}
+
+run_on_phone() { adb shell "$1" | tr -d '\r'; }
+
+# Skips the welcome screens
+put_data() {
+  local uid
+  uid=$(run_on_phone "stat -c %u $DATA")
+  cat > "$work/settings.xml" <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarding_complete" value="true" />
+</map>
+XML
+  adb push "$work/settings.xml" /data/local/tmp/settings.xml > /dev/null
+  run_on_phone "mkdir -p $DATA/shared_prefs && cp /data/local/tmp/settings.xml $DATA/shared_prefs/bitchord_settings.xml"
+  run_on_phone "chown -R $uid:$uid $DATA/shared_prefs && restorecon -R $DATA"
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+  adb shell pm grant "$PKG" android.permission.READ_MEDIA_AUDIO || true
+}
+
+# Prints "<ms until the first screen> <longest time in ms that the screen was stuck>", the median of all the runs
+measure() {
+  local opened stuck
+  adb shell cmd package compile -m speed-profile -f "$PKG" > /dev/null
+  : > "$work/runs"
+  for _ in $(seq "$RUNS"); do
+    adb shell am force-stop "$PKG"
+    sleep 2
+    adb logcat -c || true
+    opened=$(run_on_phone "timeout 60 am start -W -n $ACTIVITY" | sed -n 's/^TotalTime: //p')
+    sleep 12
+    adb logcat -d > "$work/log"
+    # Each frame that was skipped is 1/60 of a second
+    stuck=$(sed -n 's/.*Skipped \([0-9]*\) frames.*/\1/p' "$work/log" | sort -n | tail -1)
+    echo "${opened:-60000} $((${stuck:-0} * 1000 / 60))" | tee -a "$work/runs" >&2
+    cat "$work/log" >> "$OUT/$1.log"
+  done
+  echo "$(cut -d' ' -f1 "$work/runs" | sort -n | sed -n "$(((RUNS + 1) / 2))p") $(cut -d' ' -f2 "$work/runs" |
+    sort -n | sed -n "$(((RUNS + 1) / 2))p")"
+}
+
+# Prints how long 9 out of 10 frames take at most, in ms, while the first screen scrolls. The median of three times.
+measure_scrolling() {
+  local frame
+  # Compiled completely, because an update starts without what Android learned about the version before it
+  adb shell cmd package compile -m speed -f "$PKG" > /dev/null
+  : > "$work/frames"
+  for _ in 1 2 3; do
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -n "$ACTIVITY" > /dev/null
+    sleep 12
+    adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
+    for _ in 1 2 3 4; do
+      adb shell input swipe 540 1700 540 700 200
+      sleep 0.5
+    done
+    for _ in 1 2 3 4; do
+      adb shell input swipe 540 700 540 1700 200
+      sleep 0.5
+    done
+    frame=$(run_on_phone "dumpsys gfxinfo $PKG" | sed -n 's/^90th percentile: \([0-9]*\)ms$/\1/p' | head -1)
+    echo "${frame:-0}" | tee -a "$work/frames" >&2
+  done
+  sort -n "$work/frames" | sed -n 2p
+}
+
+count_failures() {
+  grep -cE "ANR in $PKG|Process: $PKG[, ]" "$OUT/$1.log" || true
+}
+
+# Taps what has this text or description
+tap_text() {
+  local bounds
+  adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || return 1
+  bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ')
+  [ -n "$bounds" ] || return 1
+  # shellcheck disable=SC2086
+  set -- $bounds
+  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+}
+
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+
+take_screenshots() {
+  local screen
+  adb logcat -c || true
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 15
+  shot 0-start
+  adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+  run_on_phone 'cat /data/local/tmp/ui.xml' > "$OUT/0-start.xml" || true
+  adb shell input swipe 540 1900 540 700 300
+  sleep 2
+  shot home-scrolled
+  for screen in Explore Discover Radio Library You Search; do
+    if tap_text "$screen"; then
+      sleep 6
+      shot "$screen"
+    fi
+  done
+  # A real song, from the link that YouTube Music shares. Whether it plays depends on YouTube letting this computer in.
+  adb shell am start -a android.intent.action.VIEW -d 'https://music.youtube.com/watch?v=dQw4w9WgXcQ' -n "$ACTIVITY" > /dev/null
+  sleep 20
+  shot song
+  adb shell dumpsys media_session > "$OUT/media-session.txt" || true
+  adb logcat -d > "$OUT/screens.log"
+}
+
+start_phone
+echo '| Version | Opens in | Longest freeze | Slowest frames when scrolling | Crashes and freezes |' > "$OUT/results.md"
+echo '|---|---|---|---|---|' >> "$OUT/results.md"
+
+adb install "${previous:-$apk}" > /dev/null
+put_data
+if [ -n "$previous" ]; then
+  read -r old_opened old_stuck <<< "$(measure previous)"
+  old_frame=$(measure_scrolling)
+  echo "| Previous | $old_opened ms | $old_stuck ms | $old_frame ms | $(count_failures previous) |" >> "$OUT/results.md"
+  # Also checks that it installs as an update, with the data of the previous version
+  adb install -r "$apk" > /dev/null
+fi
+read -r opened stuck <<< "$(measure new)"
+frame=$(measure_scrolling)
+take_screenshots
+crashes=$(($(count_failures new) + $(count_failures screens)))
+echo "| New | $opened ms | $stuck ms | $frame ms | $crashes |" >> "$OUT/results.md"
+cat "$OUT/results.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+if [ "$crashes" -gt 0 ]; then
+  echo "::error::The app crashed or froze on the emulated phone"
+  grep -hE -A 25 "ANR in $PKG|FATAL EXCEPTION" "$OUT/new.log" "$OUT/screens.log" | head -80
+  failed=1
+fi
+if [ -n "$previous" ] && [ $((opened + stuck)) -gt $(((old_opened + old_stuck) * 3 / 2 + 500)) ]; then
+  echo "::error::The app opens much slower than the previous version"
+  failed=1
+fi
+# The emulated phone draws without a graphics card, so only a big difference means something
+if [ -n "$previous" ] && [ "$old_frame" -gt 0 ] && [ "$frame" -gt $((old_frame * 2 + 30)) ]; then
+  echo "::error::Scrolling is much slower than in the previous version"
+  failed=1
+fi
+exit "$failed"

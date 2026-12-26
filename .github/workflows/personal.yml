@@ -1,0 +1,141 @@
+name: Personal build
+# Builds an installable APK from the "personal" branch, runs the tests and opens the app on an emulated phone.
+# Needs two secrets: KEYSTORE_BASE64 (a PKCS12 keystore with the key "bitchord") and KEYSTORE_PASSWORD.
+# Android only installs an update that is signed with the same key, so always keep the same one.
+
+on:
+  push:
+    branches:
+      - personal
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Write the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > bitchord-release.jks
+          {
+            echo "storeFile=bitchord-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=bitchord"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > keystore.properties
+
+      - name: Build the app
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assemblePersonalRelease -Pbitchord.abis=arm64-v8a,x86_64
+
+      - name: Collect the APKs
+        run: |
+          mkdir -p out
+          ls -l app/build/outputs/apk/personal/release
+          cp app/build/outputs/apk/personal/release/app-personal-arm64-v8a-release.apk out/BitChord-personal.apk
+          cp app/build/outputs/apk/personal/release/app-personal-x86_64-release.apk out/emulator.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-personal
+          path: out/BitChord-personal.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator
+          path: out/emulator.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  # Next to the build, because they don't need each other
+  tests:
+    name: tests (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: app
+            command: ':app:testPersonalDebugUnitTest'
+          - name: shared code
+            command: ':shared:jvmTest :sharedUi:jvmTest'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Test
+        run: |
+          chmod +x gradlew
+          ./gradlew ${{ matrix.command }} --continue
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test reports (${{ matrix.name }})
+          path: '*/build/reports/tests/'
+
+  # Opens the app for real, to catch crashes and slowdowns
+  phone:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+          path: ${{ runner.temp }}/new
+
+      - name: Get the APK of the last good build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow personal.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          [ -z "$run" ] || gh run download "$run" --name emulator --dir "$RUNNER_TEMP/previous" || true
+
+      - name: Open the app on a phone
+        run: bash .github/scripts/check_on_phone.sh "$RUNNER_TEMP/new/emulator.apk" "$RUNNER_TEMP/previous/emulator.apk"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          path: phone
+          retention-days: 14

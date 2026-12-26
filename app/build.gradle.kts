@@ -113,14 +113,18 @@ android {
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"BitChord-\"")
+        buildConfigField("boolean", "CHECK_FOR_UPDATES", "true")
     }
 
     splits {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
-            isUniversalApk = true
+            // -Pbitchord.abis=arm64-v8a,x86_64 builds only those, without the universal APK.
+            val abis = providers.gradleProperty("bitchord.abis").orNull?.split(',')
+                ?: listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+            include(*abis.toTypedArray())
+            isUniversalApk = !providers.gradleProperty("bitchord.abis").isPresent
         }
     }
 
@@ -150,6 +154,15 @@ android {
         create("prod") {
             dimension = "env"
             // Matches defaultConfig — this is the package already shipped/installed.
+        }
+        // The personal build: its own package, so it sits beside the official
+        // app and never replaces it, and no update check, because the official
+        // releases are a different app signed with a different key.
+        create("personal") {
+            dimension = "env"
+            applicationId = "com.bitchord.personal"
+            resValue("string", "app_name", "BitChord Personal")
+            buildConfigField("boolean", "CHECK_FOR_UPDATES", "false")
         }
     }
 

@@ -39,8 +39,7 @@ val androidSdk: String? = file("local.properties")
 
 if (androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
-    include(":tv")
-    include(":wearos")
+    // The personal build leaves out the TV and watch apps (tv/ and wearos/).
 } else {
     logger.lifecycle("No Android SDK found — building the desktop targets only.")
 }
