@@ -24,8 +24,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import com.music.bitchord.ui.haptics.HapticsSettings
@@ -38,12 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.graphics.fadingEdges
 import com.music.bitchord.ui.player.PlayerSettings
+import com.music.bitchord.ui.theme.coverAccent
+import com.music.bitchord.ui.theme.onAccent
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 /**
- * Apple's segmented control: a squircle track in the tertiary fill, and the
- * selected segment a squircle pill that slides between the others.
+ * A segmented control: a squircle track barely darker than the page, and the
+ * selected segment a squircle pill in the accent that slides between the others.
  *
  * The proportions are the Liquid Glass mode picker's, but both shapes are flat
  * fills — no backdrop is sampled — so it looks and costs the same whether
@@ -72,10 +72,11 @@ fun PillSegmentedControl(
     val density = LocalDensity.current
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
-    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
-    val pillColor = if (light) Color.White else DARK_PILL
-    val labelColor = if (light) Color.Black else Color.White
+    val labelColor = MaterialTheme.colorScheme.onSurface
+    // A film rather than a colour of its own: it lies on pages and on cards alike.
+    val trackColor = labelColor.copy(alpha = TRACK_ALPHA)
+    val pillColor = coverAccent()
+    val onPill = onAccent(pillColor)
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val selected = selectedIndex.takeIf { it in options.indices }
 
@@ -185,7 +186,11 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = if (index in disabled) labelColor.copy(alpha = DISABLED_LABEL_ALPHA) else labelColor,
+                            color = when (index) {
+                                in disabled -> labelColor.copy(alpha = DISABLED_LABEL_ALPHA)
+                                selected -> onPill
+                                else -> labelColor
+                            },
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -205,13 +210,7 @@ private fun Modifier.atX(x: Float): Modifier = layout { measurable, constraints 
 private val TrackShape = SquirclePillShape()
 private val PillShape = SquirclePillShape()
 
-/** Apple's tertiary fill: a grey at a quarter on dark and an eighth on light. */
-private val TRACK_FILL = Color(0xFF767680)
-private const val DARK_TRACK_ALPHA = 0.24f
-private const val LIGHT_TRACK_ALPHA = 0.12f
-
-/** The selected segment on dark, Apple's lifted grey; on light it is white. */
-private val DARK_PILL = Color(0xFF636366)
+private const val TRACK_ALPHA = 0.08f
 
 private val TRACK_PADDING = 4.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */

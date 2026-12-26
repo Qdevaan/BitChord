@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.music.bitchord.ui.components.NoArtwork
 import com.music.bitchord.R
 import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.Song
@@ -143,6 +144,7 @@ private fun KeepListeningCard(
                     .clip(ART_SHAPE)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
+                NoArtwork()
                 AsyncImage(
                     model = rememberRemoteArtworkUrl(song)?.artworkAt(CARD_ART_PX),
                     contentDescription = null,

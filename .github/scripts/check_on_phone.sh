@@ -227,6 +227,10 @@ take_screenshots() {
   tap_text Home || true
   sleep 3
   shot Home-playing
+  # Home is where it was left, so back up to its head
+  adb shell input swipe 540 700 540 1900 200
+  adb shell input swipe 540 700 540 1900 200
+  sleep 2
   if tap_text '(Playing now|Keep listening)'; then
     sleep 5
     shot player

@@ -51,6 +51,9 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.theme.coverAccent
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
@@ -525,10 +528,23 @@ fun MiniPlayer(
     }
 }
 
+/** Stands where a song without a cover would show one. */
+@Composable
+internal fun NoArtwork() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Icon(
+        BitChordIcons.MusicNote,
+        contentDescription = null,
+        tint = coverAccent().copy(alpha = 0.7f),
+        modifier = Modifier.fillMaxSize(0.4f),
+    )
+}
+
 @Composable
 internal fun MiniPlayerArtwork(song: Song, autoMixArtwork: (@Composable (String?, Modifier) -> Unit)?) {
     val model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
     val modifier = Modifier.fillMaxSize()
+    // Behind it, since a file's cover may only turn out to be missing on loading.
+    NoArtwork()
     if (autoMixArtwork != null) {
         autoMixArtwork(model, modifier)
     } else {
