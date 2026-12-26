@@ -71,7 +71,7 @@ data class ClipBook(
     val newest: List<Video>
         get() = channels.values.flatMap { it.videos }.distinctBy { it.id }.sortedByDescending { it.posted }
 
-    private companion object {
+    internal companion object {
         const val MAX_CLIPS = 1_500
         const val MAX_SEARCHES = 12
         const val PER_CHANNEL = 15
@@ -87,7 +87,7 @@ data class ClipMark(val ms: Long, val length: Long, val at: Long) {
     val resume: Long?
         get() = (ms - STEP_BACK_MS).takeIf { length >= LONG_MS && ms >= BEGUN_MS && part < DONE }
 
-    private companion object {
+    internal companion object {
         const val LONG_MS = 5 * 60_000L
         const val BEGUN_MS = 30_000L
         const val STEP_BACK_MS = 3_000L
@@ -104,7 +104,7 @@ data class ClipMarks(val marks: Map<String, ClipMark> = emptyMap()) {
         return ClipMarks(all.entries.sortedByDescending { it.value.at }.take(MAX).associate { it.key to it.value })
     }
 
-    private companion object {
+    internal companion object {
         const val MAX = 200
     }
 }

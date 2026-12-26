@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import com.music.bitchord.R
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.NoArtwork
 import androidx.compose.foundation.background
