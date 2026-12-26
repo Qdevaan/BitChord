@@ -25,8 +25,9 @@ object AndroidStreamHooks {
     fun installEarly() {
         MonotonicClock.nowMs = SystemClock::elapsedRealtime
         // logcat on debug builds only; a release build keeps the lines for Copy
-        // Log and writes them nowhere else.
-        if (BuildConfig.DEBUG) {
+        // Log and writes them nowhere else, unless asked to over a cable with
+        // `adb shell setprop log.tag.BitChord DEBUG`.
+        if (BuildConfig.DEBUG || Log.isLoggable("BitChord", Log.DEBUG)) {
             TrackLog.echo = { level, tag, message, error ->
                 when (level) {
                     'D' -> Log.d(tag, message, error)

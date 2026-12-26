@@ -5630,6 +5630,10 @@ class PlaybackService : MediaLibraryService() {
         } else if (givingUp) {
             TrackLog.w("BitChord", "$mediaId has failed $attempts times; leaving it alone", about = mediaId)
         }
+        // A song is stepped over in silence; a video was picked to be watched.
+        if (givingUp && Clips.has(mediaId)) {
+            Toast.makeText(applicationContext, verdict ?: getString(R.string.personal_video_refused), Toast.LENGTH_LONG).show()
+        }
         // The upgraded rendition goes with the cache entry it lived in, so the
         // marker on the URI would otherwise point at nothing.
         QualityUpgrade.forget(mediaId)
@@ -7113,7 +7117,8 @@ class PlaybackService : MediaLibraryService() {
         // that loses is handed to [QualityUpgrade] rather than dropped, and
         // handing over the search that just cost three attempts would only
         // schedule a fourth.
-        if (StreamChoice.substitutesRefused(videoId)) {
+        // Nor is there for a video, which no other source may stand in for.
+        if (target.isVideo || StreamChoice.substitutesRefused(videoId)) {
             return Resolved.YouTube(StreamResolver.resolve(videoId))
         }
         if (DirectSourceGate.isActive()) return resolveDirect(videoId, target)

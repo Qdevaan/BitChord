@@ -1120,7 +1120,9 @@ fun NowPlayingScreen(
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val bleedsArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    // Not a clip's: a wide picture blown up to the screen's edges is mostly cut off.
+    val fullBleedArt = bleedsArt && !PlayerPlatform.host.isClip(song)
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {

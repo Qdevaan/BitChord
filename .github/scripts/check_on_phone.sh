@@ -185,11 +185,11 @@ count_failures() {
   grep -cE "ANR in $PKG|Process: $PKG[, ]" "$OUT/$1.log" || true
 }
 
-# Taps what has this text or description, or holds it for so many ms
+# Taps what has this text or description, or holds it for so many ms. Of several, the last one, or the first with WHICH=head.
 tap_text() {
   local bounds hold="${2:-}"
   adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || return 1
-  bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 |
+  bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | "${WHICH:-tail}" -n 1 |
     grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ')
   [ -n "$bounds" ] || return 1
   # shellcheck disable=SC2086
@@ -197,6 +197,24 @@ tap_text() {
   local x=$((($1 + $3) / 2)) y=$((($2 + $4) / 2))
   if [ -n "$hold" ]; then adb shell input swipe "$x" "$y" "$x" "$y" "$hold"; else adb shell input tap "$x" "$y"; fi
 }
+
+# Waits up to 45 seconds until the app plays. Says how far it got.
+plays() {
+  local state
+  for _ in 1 2 3 4 5 6 7 8 9; do
+    sleep 5
+    state=$(run_on_phone 'dumpsys media_session' | grep -A 12 "package=$PKG" | grep -oE 'state=[A-Z]+\([0-9]\), position=[0-9]+' | head -1 || true)
+    if grep -qE 'PLAYING\(3\), position=[1-9]' <<< "$state"; then
+      echo "- $1: plays" | tee -a "$OUT/plays.md"
+      return
+    fi
+  done
+  echo "- $1: does not play (${state:-no player})" | tee -a "$OUT/plays.md"
+  return 1
+}
+
+# Pauses first, so what played before isn't taken for it
+open_video() { adb shell input keyevent MEDIA_PAUSE; adb shell am start -a android.intent.action.VIEW -d "https://$1/watch?v=$2" -n "$ACTIVITY" > /dev/null; }
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 
@@ -255,7 +273,8 @@ take_screenshots() {
       shot "Library-${screen// /-}"
       expect "$screen" "$row"
       if [ "$screen" = 'All songs' ]; then
-        tap_text tone 900 || true
+        # Not the small player's, which is the last one
+        WHICH=head tap_text tone 900 || true
         sleep 2
         shot song-menu
         if tap_text More; then
@@ -328,7 +347,7 @@ expect_library() {
 }
 
 # Whether videos are found and play depends on YouTube letting this computer in, so what is on these pages is only
-# looked at in the pictures; crashes count.
+# looked at in the pictures; crashes count, and so does a song that plays when no video does.
 take_video_screenshots() {
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
@@ -346,8 +365,18 @@ take_video_screenshots() {
   open_page VIDEOS
   sleep 6
   shot v-page
-  adb shell am start -a android.intent.action.VIEW -d 'https://www.youtube.com/watch?v=HeQX2HjkcNo' -n "$ACTIVITY" > /dev/null
-  sleep 25
+  # A music video first: when not even that plays, YouTube doesn't let this computer in, and the app is not to blame
+  local music=0 video=0
+  open_video music.youtube.com dQw4w9WgXcQ
+  if plays 'A music video'; then music=1; fi
+  for id in jNQXAC9IVRw aircAruvnKk HeQX2HjkcNo; do
+    open_video www.youtube.com "$id"
+    if plays "The video $id"; then video=1; else shot "v-refused-$id"; fi
+  done
+  if [ "$music" = 1 ] && [ "$video" = 0 ]; then
+    echo 'Videos: none of them plays, but a song does' | tee -a "$OUT/wrong-pages.txt"
+  fi
+  sleep 4
   shot v-player
   # The texts can't be read while the picture moves
   adb shell input keyevent MEDIA_PAUSE
@@ -378,6 +407,7 @@ take_video_screenshots() {
   sleep 5
   shot v-new-videos
   # Started again, a long video goes on where it was left
+  sleep 11
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACTIVITY" > /dev/null
   sleep 8
@@ -391,6 +421,9 @@ start_phone
 make_song
 
 if [ "$PART" != speed ]; then
+  # The app's own account of how each video was fetched
+  adb shell setprop log.tag.BitChord DEBUG
+  adb logcat -G 16M || true
   adb install "$apk" > /dev/null
   put_data
   # Something that was played before, as on a phone in use
